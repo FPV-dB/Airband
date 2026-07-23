@@ -28,9 +28,46 @@ with:
 - simultaneous in-band channel demodulation and a receiver-window planner;
 - eight interchangeable terminal themes;
 - optional, conservative airport-level LiveATC links;
+- an interactive HackRF wideband FFT waterfall with synthetic demo mode;
 - a terminal-native decorative ANSI startup splash.
 
 Airband never invokes `hackrf_transfer`, `rtl_*`, SoapySDR, or a transmit API.
+
+## Wideband waterfall
+
+![Airband interactive HackRF waterfall](docs/images/waterfall-demo.png)
+
+Run the complete processing and rendering path without hardware:
+
+```sh
+airband waterfall --demo \
+  --waterfall-start 118M --waterfall-end 137M
+```
+
+Run it with HackRF One:
+
+```sh
+airband waterfall \
+  --waterfall-start 118M --waterfall-end 137M \
+  --sample-rate 20M --fft-size 4096 --refresh-rate 15 \
+  --lna-gain 24 --vga-gain 20 \
+  --markers examples/sydney-markers.json
+```
+
+The waterfall provides automatic noise-relative scaling, peak/average/min/max
+traces, sustained activity detection, session occupancy, a busy-frequency
+view, peak persistence, frequency markers, four palettes, monochrome and
+true-colour modes, and a `T` signal tracker reporting relative power, SNR,
+bandwidth, age and drift. Measurements are uncalibrated dBFS/relative dB—not
+invented dBm or RSSI.
+
+The 19 MHz aviation span occupies 95% of a 20 MS/s nominal capture. Airband
+shows a warning because HackRF filter and FFT edge response are less reliable
+near the capture boundaries. It never silently labels frequencies outside the
+captured spectrum.
+
+Full controls, analysis details and RF troubleshooting:
+[Waterfall guide](docs/WATERFALL.md).
 
 ## Supported hardware
 
@@ -261,7 +298,8 @@ want a predictable location.
 
 ## Known limitations
 
-- Airband monitors AM voice; it is not a general-purpose SDR spectrum suite.
+- The main receiver monitors AM voice; the waterfall is a wideband analysis
+  view and does not demodulate or play audio.
 - One SDR can receive only one planned contiguous window at a time.
 - Signal levels are relative dBFS, not calibrated field strength or dBm.
 - The bundled ERSA snapshot can become stale; verify operational information
@@ -318,6 +356,7 @@ See [Development guide](docs/DEVELOPMENT.md).
 - [Installation](docs/INSTALLATION.md)
 - [User guide](docs/USER_GUIDE.md)
 - [Configuration](docs/CONFIGURATION.md)
+- [Wideband waterfall](docs/WATERFALL.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Development](docs/DEVELOPMENT.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)

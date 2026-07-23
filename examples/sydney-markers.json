@@ -1,0 +1,22 @@
+{
+  "markers": [
+    {
+      "frequency": 118550000,
+      "label": "ATIS",
+      "description": "Sydney/Kingsford Smith ATIS",
+      "colour": "green"
+    },
+    {
+      "frequency": 120500000,
+      "label": "TWR1",
+      "description": "Sydney/Kingsford Smith Tower",
+      "colour": "cyan"
+    },
+    {
+      "frequency": 124700000,
+      "label": "TWR2",
+      "description": "Sydney/Kingsford Smith Tower",
+      "colour": "yellow"
+    }
+  ]
+}

@@ -745,6 +745,10 @@ def _handle_external_cli(arguments: Sequence[str]) -> int | None:
 def main(argv: Sequence[str] | None = None) -> int:
     try:
         arguments = tuple(sys.argv[1:] if argv is None else argv)
+        if arguments and arguments[0].casefold() == "waterfall":
+            from .waterfall.cli import run_waterfall_cli
+
+            return run_waterfall_cli(arguments[1:])
         external_result = _handle_external_cli(arguments)
         if external_result is not None:
             return external_result

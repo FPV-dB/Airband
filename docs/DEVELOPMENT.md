@@ -36,6 +36,9 @@ Coverage includes:
 - LiveATC URL validation and confirmation;
 - ANSI resets and visible widths;
 - decorative splash Unicode and ASCII fallbacks;
+- waterfall frequency/bin/column mapping and FFT recovery;
+- robust scaling, trace holds, persistence and activity occupancy;
+- marker placement, palettes, resizing, ring buffers and bounded shutdown;
 - absence of a production Pillow dependency.
 
 ## Rebuilding documentation screenshots
@@ -53,6 +56,7 @@ This recreates:
 - the theme contact sheet;
 - startup splash;
 - representative receiver dashboard.
+- synthetic waterfall analysis display.
 
 The screenshot values are fixtures for documentation, not captured RF.
 
@@ -82,6 +86,7 @@ airband/data/australian_ersa_frequencies.json
 airband/data/liveatc_airports.json
 airband/ui/splash_art.py
 airband/ui/themes/
+airband/waterfall/
 ```
 
 Check the wheel without installing it:

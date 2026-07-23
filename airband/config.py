@@ -149,7 +149,8 @@ def build_parser() -> argparse.ArgumentParser:
         description="Receive-only HackRF/RTL-SDR AM airband receiver (direct native libraries).",
         epilog=(
             "Airport-level LiveATC commands: airband liveatc YSSY; "
-            "airband airport YSSY --liveatc"
+            "airband airport YSSY --liveatc. Wideband analysis: "
+            "airband waterfall --demo"
         ),
     )
     parser.add_argument("frequency", nargs="?", type=_frequency, help="frequency in Hz or e.g. 118.3M")

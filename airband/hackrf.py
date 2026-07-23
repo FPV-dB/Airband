@@ -89,6 +89,8 @@ class _LibHackRF:
         self.lib.hackrf_set_sample_rate.restype = ctypes.c_int
         self.lib.hackrf_set_baseband_filter_bandwidth.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
         self.lib.hackrf_set_baseband_filter_bandwidth.restype = ctypes.c_int
+        self.lib.hackrf_compute_baseband_filter_bw_round_down_lt.argtypes = [ctypes.c_uint32]
+        self.lib.hackrf_compute_baseband_filter_bw_round_down_lt.restype = ctypes.c_uint32
         self.lib.hackrf_set_lna_gain.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
         self.lib.hackrf_set_lna_gain.restype = ctypes.c_int
         self.lib.hackrf_set_vga_gain.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
@@ -193,9 +195,16 @@ class HackRFReceiver:
         device = self._device
         api = self._api
         api.check(api.lib.hackrf_set_sample_rate(device, float(self.config.sample_rate)), "setting sample rate")
-        # 1.75 MHz is the narrowest valid hardware baseband filter; the much
-        # narrower airband channel is selected digitally in Demodulator.
-        api.check(api.lib.hackrf_set_baseband_filter_bandwidth(device, 1_750_000), "setting baseband filter")
+        # Select the widest valid filter no greater than the sample rate.
+        # The normal 2 MS/s receiver still resolves to 1.75 MHz, while the
+        # waterfall can use a wider filter for a wider capture.
+        bandwidth = api.lib.hackrf_compute_baseband_filter_bw_round_down_lt(
+            self.config.sample_rate + 1
+        )
+        api.check(
+            api.lib.hackrf_set_baseband_filter_bandwidth(device, bandwidth),
+            "setting baseband filter",
+        )
         api.check(api.lib.hackrf_set_freq(device, self.config.capture_center_hz), "setting frequency")
         api.check(api.lib.hackrf_set_lna_gain(device, self.config.lna_gain_db), "setting LNA gain")
         api.check(api.lib.hackrf_set_vga_gain(device, self.config.vga_gain_db), "setting VGA gain")
@@ -230,7 +239,32 @@ class HackRFReceiver:
                     break
             LOG.info("Retuned to %.6f MHz", frequency_hz / 1e6)
 
-    def samples(self, timeout: float = 0.5) -> Iterator[npt.NDArray[np.complex64]]:
+    def set_lna_gain(self, gain_db: int) -> None:
+        if gain_db not in range(0, 41, 8):
+            raise ValueError("HackRF LNA gain must be 0–40 dB in 8 dB steps")
+        with self._lock:
+            self._api.check(
+                self._api.lib.hackrf_set_lna_gain(self._device, gain_db),
+                "setting LNA gain",
+            )
+            self.config.lna_gain_db = gain_db
+
+    def set_vga_gain(self, gain_db: int) -> None:
+        if not 0 <= gain_db <= 62 or gain_db % 2:
+            raise ValueError("HackRF VGA gain must be 0–62 dB in 2 dB steps")
+        with self._lock:
+            self._api.check(
+                self._api.lib.hackrf_set_vga_gain(self._device, gain_db),
+                "setting VGA gain",
+            )
+            self.config.vga_gain_db = gain_db
+
+    def samples(
+        self,
+        timeout: float = 0.5,
+        *,
+        newest_only: bool = False,
+    ) -> Iterator[npt.NDArray[np.complex64]]:
         while self._streaming:
             if self._callback_exception:
                 raise HackRFError(f"receive callback failed: {self._callback_exception}")
@@ -240,6 +274,12 @@ class HackRFReceiver:
                 if self._api.lib.hackrf_is_streaming(self._device) != 1:
                     raise HackRFError("HackRF receive stream stopped unexpectedly")
                 continue
+            if newest_only:
+                while True:
+                    try:
+                        raw_bytes = self._queue.get_nowait()
+                    except queue.Empty:
+                        break
             raw = np.frombuffer(raw_bytes, dtype=np.int8)
             if raw.size < 2:
                 continue

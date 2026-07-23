@@ -104,6 +104,15 @@ rtl_test -t
 `rtl_test` may continue reading samples after detecting the device; press
 Control-C once detection is confirmed.
 
+Verify the waterfall without opening hardware:
+
+```sh
+airband waterfall --demo --waterfall-start 118M --waterfall-end 137M
+```
+
+The real waterfall currently uses HackRF One. Its synthetic demo, FFT,
+analysis, persistence, markers and renderer do not require native SDR hardware.
+
 The LiveATC metadata command also bypasses SDR startup:
 
 ```sh
@@ -205,3 +214,5 @@ Unicode line drawing correctly.
 
 For library loading, permissions, audio, USB drops, recording and terminal
 issues, see the complete [troubleshooting guide](TROUBLESHOOTING.md).
+Waterfall-specific setup and overload diagnosis are in the
+[waterfall guide](WATERFALL.md).

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +17,18 @@ from airband.frequencies import FrequencyDatabase
 from airband.ui import ConsoleUI
 from airband.ui.splash_art import render_decorative_splash
 from airband.ui.themes import available_themes, get_theme
+from airband.waterfall.config import WaterfallSettings
+from airband.waterfall.markers import load_markers
+from airband.waterfall.processing import SpectrumProcessor, crop_spectrum, resample_spectrum
+from airband.waterfall.renderer import ANSIWaterfallRenderer
+from airband.waterfall.sources import DemoIQSource
+from airband.waterfall.state import (
+    ActivityTracker,
+    PeakPersistence,
+    SpectrumStatistics,
+    WaterfallHistory,
+    WaterfallRow,
+)
 
 ANSI_RE = re.compile(r"\x1b\[([0-9;]*)m")
 FONT_PATH = Path("/System/Library/Fonts/Menlo.ttc")
@@ -331,11 +344,85 @@ def receiver_screenshot() -> None:
     ).save(OUTPUT / "receiver-dashboard.png", optimize=True)
 
 
+def waterfall_screenshot() -> None:
+    settings = WaterfallSettings(
+        start_hz=118_000_000,
+        end_hz=137_000_000,
+        sample_rate=20_000_000,
+        fft_size=4096,
+        refresh_rate=30,
+    )
+    source = DemoIQSource(settings)
+    processor = SpectrumProcessor(
+        settings.effective_sample_rate,
+        settings.fft_size,
+        averaging=settings.averaging,
+    )
+    statistics = SpectrumStatistics()
+    persistence = PeakPersistence(settings.persistence_rows)
+    activity = ActivityTracker(settings.activity_threshold_db)
+    history = WaterfallHistory(14)
+    source.start()
+    try:
+        samples = source.samples()
+        for _ in range(14):
+            now = time.monotonic()
+            frame = processor.process(next(samples), settings.centre_hz, now)
+            cropped = crop_spectrum(frame, settings.start_hz, settings.end_hz)
+            power = resample_spectrum(cropped.power_dbfs, 100)
+            intensity = statistics.update(power, settings.start_hz, settings.end_hz)
+            active = activity.update(
+                power,
+                statistics.noise_floor_db,
+                settings.start_hz,
+                settings.end_hz,
+            )
+            history.append(WaterfallRow(persistence.apply(intensity), active, now))
+    finally:
+        source.close()
+    renderer = ANSIWaterfallRenderer()
+    renderer.terminal_size = lambda: (100, 28)
+    markers = load_markers(Path("examples/sydney-markers.json"))
+    text = renderer.render(
+        start_hz=settings.start_hz,
+        end_hz=settings.end_hz,
+        capture_centre_hz=settings.centre_hz,
+        sample_rate=settings.effective_sample_rate,
+        fft_size=settings.fft_size,
+        lna_gain_db=settings.lna_gain_db,
+        vga_gain_db=settings.vga_gain_db,
+        statistics=statistics,
+        history=history,
+        markers=markers,
+        show_markers=True,
+        colour=True,
+        true_colour=False,
+        palette=settings.palette,
+        reverse=False,
+        paused=False,
+        fps=15.0,
+        dropped_blocks=0,
+        help_visible=False,
+        busy_visible=False,
+        activity=activity,
+        track=None,
+        bandwidth_warning=settings.bandwidth_warning,
+    )
+    text = text.removeprefix("\x1b[H").removesuffix("\x1b[J")
+    terminal_image(
+        text,
+        title="Airband — wideband waterfall demo",
+        columns=100,
+        font_size=14,
+    ).save(OUTPUT / "waterfall-demo.png", optimize=True)
+
+
 def main() -> int:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     theme_screenshots()
     splash_screenshot()
     receiver_screenshot()
+    waterfall_screenshot()
     return 0
 
 

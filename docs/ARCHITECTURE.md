@@ -125,6 +125,31 @@ Airband title. It has a monochrome ASCII fallback and contains no geographic
 map asset. Pillow is used only by the documentation screenshot tool, not by the
 installed receiver.
 
+### Wideband waterfall
+
+`airband/waterfall/` is isolated from the AM audio pipeline:
+
+```text
+HackRF RX callback / synthetic IQ
+              │
+              ▼
+bounded newest-block queue
+              │
+              ▼
+DC removal → window → FFT → shift → dBFS
+              │
+              ▼
+exact range crop → terminal-column resample
+              │
+              ├── robust noise / automatic scale / hold traces
+              ├── sustained activity / occupancy / signal tracker
+              └── persistence ring → batched ANSI renderer
+```
+
+The renderer has no hardware dependency. Demo and HackRF sources feed the same
+processor and display state. Retunes clear stale FFT, smoothing, history and
+frequency-mapped occupancy before rendering the new capture.
+
 ## External data boundaries
 
 - ERSA JSON is the authoritative offline radio catalogue.
@@ -147,6 +172,7 @@ airband/
 ├── frequencies.py         ERSA catalogue search
 ├── liveatc.py             validated airport-level links
 ├── planner/               receiver-window planning
+├── waterfall/             wideband FFT analysis and ANSI renderer
 ├── ui/                    console, splash and themes
 └── data/                  bundled offline JSON catalogues
 ```
