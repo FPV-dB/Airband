@@ -1,0 +1,25 @@
+[receiver]
+device_type = "hackrf"
+device_index = 0
+frequency_hz = 118300000
+# For simultaneous reception, use 2-4 channels spanning no more than 1.6 MHz:
+# channel_frequencies_hz = [118300000, 118500000]
+lna_gain_db = 24
+vga_gain_db = 30
+amp_enabled = false
+squelch_multiplier = 3.0
+squelch_hang_seconds = 0.65
+recording_enabled = true
+recording_directory = "airband_recordings"
+minimum_recording_seconds = 0.25
+preroll_seconds = 0.15
+boot_animation_enabled = true
+boot_style = "avionics"
+boot_duration = 2.5
+ascii_only = false
+splash_map_style = "ansi"
+menu_theme = "instrument"
+colour_enabled = true
+liveatc_enabled = true
+liveatc_show_unverified = false
+liveatc_confirm_before_open = true

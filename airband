@@ -1,0 +1,3 @@
+#!/bin/sh
+exec "$(dirname "$0")/.venv-uhf-milband/bin/python" \
+  "$(dirname "$0")/UHF_Milband_YPED.py" "$@"

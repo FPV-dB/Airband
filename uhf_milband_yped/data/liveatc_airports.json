@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-07-24T00:00:00Z",
+  "airports": {
+    "YSSY": {
+      "status": "confirmed",
+      "airport_url": "https://www.liveatc.net/search/?icao=YSSY",
+      "checked_at": "2026-07-24T00:00:00Z",
+      "matched_icao": "YSSY",
+      "notes": "Airport page and feed listings reported confirmed in the supplied coverage request."
+    }
+  }
+}
