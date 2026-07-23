@@ -5,11 +5,13 @@ import time
 import wave
 from io import StringIO
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
 from airband.config import Config, config_from_args
 from airband.app import (
+    AirbandApplication,
     LEGAL_NOTICE,
     _confirm_legal,
     _handle_external_cli,
@@ -163,6 +165,30 @@ def test_appearance_settings_persist(monkeypatch, tmp_path) -> None:
         "ascii_only": True,
         "colour_enabled": False,
     }
+
+def test_squelch_options_update_threshold_and_hang(monkeypatch) -> None:
+    config = Config()
+    ui = ConsoleUI(config)
+    ui.interactive = True
+    responses = iter(("1", "1.25", "2", "1.2", "esc"))
+    monkeypatch.setattr("builtins.input", lambda _prompt="": next(responses))
+
+    ui._squelch_options()
+
+    assert config.squelch_multiplier == 1.25
+    assert config.squelch_hang_seconds == 1.2
+
+
+def test_squelch_options_apply_to_active_pipeline() -> None:
+    app = object.__new__(AirbandApplication)
+    app.config = Config(squelch_multiplier=1.4, squelch_hang_seconds=1.1)
+    squelch = Squelch(3.0, hang_seconds=0.65, calibration_seconds=0.1)
+    app.pipelines = [SimpleNamespace(squelch=squelch)]
+
+    app._apply_squelch_config()
+
+    assert squelch.multiplier == 1.4
+    assert squelch.hang_seconds == 1.1
 
 
 def test_options_shortcut_is_available_during_line_input(monkeypatch) -> None:

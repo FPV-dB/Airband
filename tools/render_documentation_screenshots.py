@@ -238,7 +238,8 @@ def theme_screenshots() -> None:
         ("3", "Animations      Enabled"),
         ("4", "Unicode / ASCII Unicode"),
         ("5", "Preview Theme"),
-        ("6", "External services"),
+        ("6", "Squelch settings 3.00x / 0.65s"),
+        ("7", "External services"),
         ("Esc", "Return"),
     )
     for theme in available_themes():

@@ -171,6 +171,20 @@ planning, runtime channel search, or the live dashboard.
 - Animations
 - Unicode / ASCII
 - Preview Theme
+- Squelch settings
+
+### Squelch settings
+
+Options → Squelch settings exposes:
+
+- **Threshold multiplier** (`1.05`–`100`): lower values open more easily;
+  higher values require a stronger signal and are quieter.
+- **Hang time** (`0`–`10` seconds): keeps the channel open across short gaps
+  in speech.
+
+Changes apply immediately to every active channel. The `[`/`-` and `]`/`+`
+shortcuts continue to adjust the same threshold multiplier from the live
+dashboard.
 
 ### External services
 

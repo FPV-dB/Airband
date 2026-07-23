@@ -172,6 +172,9 @@ Open `o` → `Menu Style`, preview a theme, and apply it without restarting.
 Theme, colour, animation and Unicode/ASCII preferences persist under
 `~/.config/airband/`.
 
+Open `o` → `Squelch settings` to edit the threshold multiplier and hang time.
+Changes apply immediately to all active channels.
+
 ## ERSA airport search
 
 The bundled offline catalogue is authoritative for radio-channel display. Search

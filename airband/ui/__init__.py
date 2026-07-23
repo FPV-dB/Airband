@@ -132,7 +132,13 @@ class ConsoleUI:
                             ("3", f"Animations      {'Enabled' if self.config.boot_animation_enabled else 'Disabled'}"),
                             ("4", f"Unicode / ASCII {'ASCII' if self.config.ascii_only else 'Unicode'}"),
                             ("5", "Preview Theme"),
-                            ("6", "External services"),
+                            (
+                                "6",
+                                "Squelch settings "
+                                f"{self.config.squelch_multiplier:.2f}x / "
+                                f"{self.config.squelch_hang_seconds:.2f}s",
+                            ),
+                            ("7", "External services"),
                             ("Esc", "Return"),
                         ),
                         colour=self.colour_enabled,
@@ -171,6 +177,8 @@ class ConsoleUI:
                     ))
                     input("\nPress Enter to return...")
                 elif choice == "6":
+                    self._squelch_options()
+                elif choice == "7":
                     self._external_services_options()
                 save_appearance(
                     self.config.menu_theme,
@@ -185,6 +193,67 @@ class ConsoleUI:
             else:
                 sys.stdout.write("\x1b[?25h\x1b[2J\x1b[H")
             sys.stdout.flush()
+
+    def _squelch_options(self) -> None:
+        while True:
+            print("\x1b[2J\x1b[H", end="")
+            print(
+                self.theme.draw_menu(
+                    "Squelch settings",
+                    (
+                        (
+                            "1",
+                            "Threshold multiplier     "
+                            f"{self.config.squelch_multiplier:.2f}x",
+                        ),
+                        (
+                            "2",
+                            "Hang time                "
+                            f"{self.config.squelch_hang_seconds:.2f} seconds",
+                        ),
+                        ("Esc", "Return to Options"),
+                    ),
+                    colour=self.colour_enabled,
+                    unicode=not self.config.ascii_only,
+                )
+            )
+            print(
+                "\nLower threshold values open more easily; higher values are quieter. "
+                "Hang time keeps short speech pauses open."
+            )
+            choice = input("\nOption: ").strip().casefold()
+            if choice in ("", "esc", "q"):
+                return
+            if choice == "1":
+                value = input(
+                    "Threshold multiplier (1.05–100, blank to keep current): "
+                ).strip()
+                if not value:
+                    continue
+                try:
+                    multiplier = float(value)
+                except ValueError:
+                    input("Enter a number. Press Enter to continue...")
+                    continue
+                if not 1.05 <= multiplier <= 100.0:
+                    input("Value must be 1.05–100. Press Enter to continue...")
+                    continue
+                self.config.squelch_multiplier = multiplier
+            elif choice == "2":
+                value = input(
+                    "Hang time in seconds (0–10, blank to keep current): "
+                ).strip()
+                if not value:
+                    continue
+                try:
+                    hang_seconds = float(value)
+                except ValueError:
+                    input("Enter a number. Press Enter to continue...")
+                    continue
+                if not 0.0 <= hang_seconds <= 10.0:
+                    input("Value must be 0–10 seconds. Press Enter to continue...")
+                    continue
+                self.config.squelch_hang_seconds = hang_seconds
 
     def _external_services_options(self) -> None:
         while True:

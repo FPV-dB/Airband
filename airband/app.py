@@ -173,6 +173,13 @@ class AirbandApplication:
         self.runtime.transmission_started_at = None
         self.status.frequency_hz = center
 
+    def _apply_squelch_config(self) -> None:
+        multiplier = max(1.05, min(100.0, self.config.squelch_multiplier))
+        self.config.squelch_multiplier = multiplier
+        for pipeline in self.pipelines:
+            pipeline.squelch.set_multiplier(multiplier)
+            pipeline.squelch.hang_seconds = self.config.squelch_hang_seconds
+
     def _handle_commands(self) -> None:
         for command in self.ui.read_commands():
             if command in (Command.QUIT, Command.STOP_LISTENING):
@@ -197,11 +204,11 @@ class AirbandApplication:
                 )
             elif command is Command.SQUELCH_UP:
                 # Higher multiplier means a stronger signal is required: quieter.
-                for pipeline in self.pipelines:
-                    pipeline.squelch.set_multiplier(pipeline.squelch.multiplier * 1.15)
+                self.config.squelch_multiplier *= 1.15
+                self._apply_squelch_config()
             elif command is Command.SQUELCH_DOWN:
-                for pipeline in self.pipelines:
-                    pipeline.squelch.set_multiplier(pipeline.squelch.multiplier / 1.15)
+                self.config.squelch_multiplier /= 1.15
+                self._apply_squelch_config()
             elif command is Command.TOGGLE_RECORDING:
                 enabled = not any(pipeline.recorder.enabled for pipeline in self.pipelines)
                 for pipeline in self.pipelines:
@@ -209,6 +216,7 @@ class AirbandApplication:
                         pipeline.recorder.toggle()
             elif command is Command.OPTIONS:
                 self.ui.appearance_options()
+                self._apply_squelch_config()
             elif command is Command.LIVEATC:
                 self.ui.open_liveatc(self.config.liveatc_icao)
             elif command is Command.NEXT_MEMORY:
