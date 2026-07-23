@@ -65,7 +65,6 @@ class BootAnimator:
         use_unicode: bool = True,
         menu_theme: str = "instrument",
         database_label: str = "ERSA 09 JUL 2026 · 1,272 AM CHANNELS",
-        map_style: str = "ansi",
         stream: TextIO | None = None,
     ) -> None:
         self.enabled = enabled
@@ -75,7 +74,6 @@ class BootAnimator:
         self.stream = stream if stream is not None else sys.stdout
         self.menu_theme = get_theme(menu_theme)
         self.database_label = database_label
-        self.map_style = map_style
         self.phase = BootPhase.PROBING
         self.color = "NO_COLOR" not in os.environ
         terminal_size = shutil.get_terminal_size((80, 24))

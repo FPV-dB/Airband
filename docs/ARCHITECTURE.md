@@ -13,6 +13,10 @@ TX buffer, transmit command, or transmit CLI option.
 The legal acknowledgement is completed before either hardware receiver is
 opened.
 
+This is a software boundary, not a claim that every supported physical radio is
+incapable of transmission. HackRF One is half-duplex hardware; Airband binds
+and calls only its receive functions.
+
 ## Data flow
 
 ```text
@@ -40,6 +44,19 @@ DC blocker ─► AM magnitude envelope ─► DC/audio high-pass
 The hardware callback performs minimal work and places blocks in a bounded
 queue. DSP is performed in the application loop so slow audio, filesystem or
 terminal operations cannot block USB callback execution indefinitely.
+
+## Concurrency and backpressure
+
+- The native SDR callback converts interleaved bytes and enqueues bounded IQ
+  blocks.
+- The application loop owns channel DSP, squelch state and UI updates.
+- PortAudio owns its playback callback and consumes already-produced audio.
+- Recording follows squelch transitions and never controls the SDR callback.
+- Counters expose dropped blocks and audio underflows instead of allowing
+  unbounded memory growth.
+
+This separation keeps callback work predictable, but cannot guarantee a
+drop-free stream on an overloaded host.
 
 ## Components
 
@@ -101,11 +118,12 @@ Eight `MenuTheme` implementations share one interface. Business logic never
 branches on theme names; the selected renderer draws headers, menus, dialogs,
 tables and status bars.
 
-### Australia renderer
+### Startup renderer
 
-The development generator processes land, coast and internal-border masks
-separately, then emits static half-block variants. Production imports constants
-only and has no Pillow dependency.
+The startup screen uses deterministic decorative ANSI/Unicode art around the
+Airband title. It has a monochrome ASCII fallback and contains no geographic
+map asset. Pillow is used only by the documentation screenshot tool, not by the
+installed receiver.
 
 ## External data boundaries
 
@@ -114,9 +132,37 @@ only and has no Pillow dependency.
 - A frequency is never treated as proof of an Internet audio feed.
 - Documentation screenshots are generated from renderer output, not live RF.
 
+## Package layout
+
+```text
+airband/
+├── app.py                 orchestration and interactive workflow
+├── config.py              defaults, TOML and CLI validation
+├── hackrf.py              libhackrf receive wrapper
+├── rtlsdr.py              librtlsdr receive wrapper
+├── dsp.py                 channel DSP and AM demodulation
+├── squelch.py             adaptive threshold state machine
+├── recorder.py            per-transmission WAV lifecycle
+├── audio.py               PortAudio output
+├── frequencies.py         ERSA catalogue search
+├── liveatc.py             validated airport-level links
+├── planner/               receiver-window planning
+├── ui/                    console, splash and themes
+└── data/                  bundled offline JSON catalogues
+```
+
+The top-level `airband.py` is a source-checkout entry point. Installed packages
+expose the `airband` console command through `pyproject.toml`.
+
+## Failure handling
+
+Hardware, audio, DSP and recorder readiness are probed separately so startup
+errors identify the failing component. Invalid configuration fails before
+hardware is opened. Runtime cleanup is idempotent so partial startup failures
+can still release resources.
+
 ## Shutdown
 
 Normal exit, `Esc`, `q`, SIGINT and exceptions converge on cleanup that closes
 recorders, audio, hardware and terminal state. The cursor is restored even when
 startup animation is interrupted.
-

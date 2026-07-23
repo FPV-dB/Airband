@@ -3,11 +3,47 @@
 Configuration is a TOML table named `[receiver]`.
 
 ```sh
-cp UHF_Milband_YPED.toml.example airband.toml
+cp airband.toml.example airband.toml
 airband --config airband.toml
 ```
 
 Command-line options override the file.
+
+## Precedence
+
+Airband merges configuration from lowest to highest priority:
+
+1. built-in defaults;
+2. saved appearance and external-service preferences;
+3. the file passed with `--config`;
+4. command-line arguments.
+
+Interactive channel selection then updates the in-memory session. It does not
+rewrite the supplied TOML file.
+
+## Complete example
+
+```toml
+[receiver]
+device_type = "hackrf"
+frequency_hz = 120500000
+channel_frequencies_hz = [120500000, 121700000]
+lna_gain_db = 24
+vga_gain_db = 30
+amp_enabled = false
+squelch_multiplier = 3.0
+squelch_hang_seconds = 0.65
+recording_enabled = true
+recording_directory = "/Users/example/Airband Recordings"
+boot_animation_enabled = true
+menu_theme = "instrument"
+colour_enabled = true
+liveatc_enabled = true
+liveatc_confirm_before_open = true
+```
+
+TOML frequencies are integer hertz. CLI frequencies accept hertz or `k`, `M`
+and `G` suffixes, such as `120.5M`.
 
 ## Receiver and hardware
 
@@ -17,6 +53,7 @@ Command-line options override the file.
 | `device_index` | `0` | RTL-SDR index |
 | `frequency_hz` | `118300000` | Primary AM channel |
 | `channel_frequencies_hz` | empty | Frequencies submitted to the planner |
+| `channel_descriptions` | empty | Optional labels parallel to selected frequencies |
 | `sample_rate` | `2000000` | Fixed SDR acquisition rate |
 | `frequency_step_hz` | `25000` | Arrow-key tuning step |
 | `lna_gain_db` | `24` | HackRF LNA gain, 0–40 in 8 dB steps |
@@ -27,6 +64,10 @@ Command-line options override the file.
 
 The HackRF amplifier can increase overload and noise. It is disabled by
 default.
+
+The fixed 2 MS/s sample rate and conservative receiver-window planner are part
+of the current DSP design. A different numeric value is rejected rather than
+silently producing invalid filtering.
 
 ## DSP and squelch
 
@@ -97,9 +138,10 @@ normally should not be set manually.
 
 Prefer the CLI flag `--accept-legal` for explicit headless runs.
 
-## CLI highlights
+## Command-line reference
 
 ```text
+airband [FREQUENCY]
 --device {hackrf,rtlsdr}
 --device-index N
 --freq 120.5M
@@ -124,4 +166,57 @@ Prefer the CLI flag `--accept-legal` for explicit headless runs.
 --duration SECONDS
 --accept-legal
 --list-audio-devices
+--config FILE
+--serial SERIAL
+--log-level {DEBUG,INFO,WARNING,ERROR}
 ```
+
+Boolean options created as pairs include:
+
+```text
+--amp / --no-amp
+--record / --no-record
+--boot-animation / --no-boot-animation
+--colour / --no-colour
+```
+
+The positional `FREQUENCY` and `--freq` both set the primary frequency. Avoid
+supplying both in the same command.
+
+## Validated ranges
+
+| Setting | Accepted value |
+|---|---|
+| Frequency | 1 MHz to 6 GHz |
+| Selected channels | at most 20 |
+| HackRF LNA gain | 0–40 dB in 8 dB steps |
+| HackRF VGA gain | 0–62 dB in 2 dB steps |
+| Squelch multiplier | greater than 1 |
+| Boot duration | zero or greater |
+| LiveATC ICAO | four uppercase ASCII letters/digits |
+
+Unknown TOML keys are rejected. This catches misspellings rather than silently
+running with an unintended default.
+
+## Saved preference files
+
+Options writes only user-interface and external-service preferences:
+
+```text
+~/.config/airband/appearance.toml
+~/.config/airband/external_services.toml
+```
+
+Receiver gain, channels and recording paths are not automatically persisted.
+Use a deliberate TOML file for repeatable receiver configuration.
+
+## Headless diagnostic example
+
+```sh
+airband --device hackrf --freq 120.5M \
+  --headless --no-audio --no-record \
+  --duration 10 --accept-legal --log-level DEBUG
+```
+
+`--accept-legal` records acknowledgement for that invocation only; it does not
+certify the software or make it appropriate for operational aviation use.

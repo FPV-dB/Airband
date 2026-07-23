@@ -48,7 +48,7 @@ class FrequencyDatabase:
     }
 
     def __init__(self) -> None:
-        path = files("uhf_milband_yped").joinpath("data/australian_ersa_frequencies.json")
+        path = files("airband").joinpath("data/australian_ersa_frequencies.json")
         with path.open("r", encoding="utf-8") as handle:
             payload = json.load(handle)
         self.source = str(payload["source"])

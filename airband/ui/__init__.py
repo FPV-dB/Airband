@@ -19,7 +19,6 @@ from ..frequencies import Channel, FrequencyDatabase
 from ..liveatc import LiveATCDatabase, describe_liveatc, open_liveatc_airport
 from ..planner import PlannerResult, ReceiverPlanner
 from ..squelch import SquelchState
-from .australia_ansi import Palette, centre_ansi_line, get_australia_art
 from .external_services import save_external_services
 from .themes import available_themes, get_theme, save_appearance
 
@@ -178,7 +177,6 @@ class ConsoleUI:
                     self.config.boot_animation_enabled,
                     self.config.ascii_only,
                     self.config.colour_enabled,
-                    self.config.splash_map_style,
                 )
         finally:
             if return_to_cbreak:
@@ -296,41 +294,6 @@ class ConsoleUI:
                 for line in body
             ]
         return "\n".join((top, *body, bottom))
-
-    @staticmethod
-    def australia_state_map(
-        database: FrequencyDatabase,
-        use_unicode: bool = True,
-        use_color: bool = False,
-        map_style: str = "ansi",
-        terminal_width: int = 80,
-    ) -> str:
-        """Render bitmap-derived Australia art with searchable state counts."""
-        counts = database.state_counts()
-
-        def label(state: str) -> str:
-            text = f"{state} {counts.get(state, 0)}"
-            return f"\x1b[36m{text}\x1b[0m" if use_color else text
-
-        art = (
-            ()
-            if map_style == "none"
-            else get_australia_art(
-                terminal_width,
-                palette=Palette.DARK,
-                unicode_supported=use_unicode and map_style != "ascii",
-                color_supported=use_color and map_style == "ansi",
-            )
-        )
-        outline = tuple(centre_ansi_line(line, terminal_width) for line in art)
-        separator = "  "
-        legend = (
-            separator.join(label(state) for state in ("WA", "NT", "QLD")),
-            separator.join(label(state) for state in ("SA", "NSW", "VIC")),
-            separator.join(label(state) for state in ("ACT", "TAS")),
-        )
-        spacer = ("",) if outline else ()
-        return "\n".join((*outline, *spacer, *legend))
 
     @staticmethod
     def receiver_plan_screen(

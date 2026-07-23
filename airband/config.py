@@ -60,7 +60,6 @@ class Config:
     boot_style: str = "avionics"
     boot_duration: float = 2.5
     ascii_only: bool = False
-    splash_map_style: str = "ansi"
     menu_theme: str = "instrument"
     colour_enabled: bool = True
     liveatc_enabled: bool = True
@@ -105,8 +104,6 @@ class Config:
             raise ValueError("boot style must be avionics, spectrum, waterfall, or minimal")
         if self.boot_duration < 0:
             raise ValueError("boot duration cannot be negative")
-        if self.splash_map_style not in ("ansi", "unicode", "ascii", "none"):
-            raise ValueError("splash map style must be ansi, unicode, ascii, or none")
         if self.menu_theme not in (
             "instrument", "departure", "crt", "glass",
             "minimal", "bbs", "modern", "compact",
@@ -148,7 +145,7 @@ def _load_toml(path: Path) -> dict[str, Any]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="UHF_Milband_YPED.py",
+        prog="airband",
         description="Receive-only HackRF/RTL-SDR AM airband receiver (direct native libraries).",
         epilog=(
             "Airport-level LiveATC commands: airband liveatc YSSY; "
@@ -202,10 +199,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--boot-duration", type=float, metavar="SECONDS")
     parser.add_argument("--ascii-only", action="store_true")
     parser.add_argument(
-        "--splash-map-style",
-        choices=("ansi", "unicode", "ascii", "none"),
-    )
-    parser.add_argument(
         "--menu-theme",
         choices=("instrument", "departure", "crt", "glass", "minimal", "bbs", "modern", "compact"),
     )
@@ -238,8 +231,6 @@ def config_from_args(argv: Sequence[str] | None = None) -> tuple[Config, bool]:
         values["ascii_only"] = saved["ascii_only"]
     if "colour_enabled" in saved:
         values["colour_enabled"] = saved["colour_enabled"]
-    if "splash_map_style" in saved:
-        values["splash_map_style"] = saved["splash_map_style"]
     values.update(external_services)
     if args.config:
         values.update(_load_toml(args.config))
@@ -260,7 +251,6 @@ def config_from_args(argv: Sequence[str] | None = None) -> tuple[Config, bool]:
         "boot_animation": "boot_animation_enabled",
         "boot_style": "boot_style",
         "boot_duration": "boot_duration",
-        "splash_map_style": "splash_map_style",
         "menu_theme": "menu_theme",
         "colour": "colour_enabled",
         "log_level": "log_level",

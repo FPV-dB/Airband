@@ -1,9 +1,22 @@
-# Installation
+# Installation guide
 
 Airband supports macOS on Apple Silicon and uses native SDR and PortAudio
 libraries. Python packages alone cannot provide the USB radio drivers.
 
-## 1. Native dependencies
+## Requirements
+
+- macOS on Apple Silicon;
+- Python 3.11 or newer;
+- HackRF One or RTL-SDR and a suitable receive antenna;
+- a data-capable USB cable or powered hub;
+- a terminal with at least 48 columns;
+- an audio output device, unless `--no-audio` is used.
+
+Airband has a receive-only implementation, but HackRF One itself is
+transmit-capable hardware. Connect only equipment and antennas appropriate for
+your lawful receive setup.
+
+## 1. Install native dependencies
 
 Install Homebrew if necessary, then:
 
@@ -30,7 +43,15 @@ acknowledgement.
 
 ## 2. Install the `airband` command
 
-### Private GitHub over SSH
+### Recommended: isolated `pipx` install
+
+The repository is public, so no GitHub login is required:
+
+```sh
+pipx install 'git+https://github.com/FPV-dB/Airband.git'
+```
+
+If you already use GitHub SSH:
 
 ```sh
 pipx install 'git+ssh://git@github.com/FPV-dB/Airband.git'
@@ -41,8 +62,9 @@ pipx install 'git+ssh://git@github.com/FPV-dB/Airband.git'
 ```sh
 git clone git@github.com:FPV-dB/Airband.git
 cd Airband
-python3.13 -m venv .venv-uhf-milband
-.venv-uhf-milband/bin/pip install .
+python3.13 -m venv .venv-airband
+.venv-airband/bin/python -m pip install --upgrade pip
+.venv-airband/bin/pip install .
 ```
 
 Launch:
@@ -54,18 +76,33 @@ airband
 or, from the checkout:
 
 ```sh
-.venv-uhf-milband/bin/airband
+.venv-airband/bin/airband
 ```
 
 The included `.command` launcher first tries the installed `airband` command,
 then the project virtual environment, then `python3`.
 
-## 3. Verify without opening an SDR
+## 3. Verify the installation
 
 ```sh
 airband --help
 airband --list-audio-devices
 ```
+
+Confirm the native driver sees your radio:
+
+```sh
+hackrf_info
+```
+
+or:
+
+```sh
+rtl_test -t
+```
+
+`rtl_test` may continue reading samples after detecting the device; press
+Control-C once detection is confirmed.
 
 The LiveATC metadata command also bypasses SDR startup:
 
@@ -75,21 +112,54 @@ airband liveatc YSSY
 
 It may prompt before opening a browser, depending on Options.
 
+## 4. First launch
+
+Start the guided terminal workflow:
+
+```sh
+airband
+```
+
+On first run:
+
+1. read and accept the receive-only legal notice;
+2. select the connected SDR;
+3. search for an airport or service, such as `Sydney`, `YSSY`, or
+   `Sydney tower`;
+4. select one or more channels;
+5. review the receiver-window plan;
+6. confirm the selected audio output and begin the receive stream.
+
+Airband does not open the SDR until after the legal acknowledgement.
+
+## macOS launcher
+
+`Run Airband.command` can be double-clicked in Finder. If macOS blocks a
+downloaded checkout, right-click the launcher, choose **Open**, and confirm it
+once. The launcher changes into its own directory before looking for:
+
+1. an installed `airband` command;
+2. `.venv-airband/bin/python`;
+3. the system `python3`.
+
 ## Upgrade and uninstall
 
 ```sh
-pipx upgrade australian-airband-sdr
-pipx uninstall australian-airband-sdr
+pipx upgrade airband-sdr
+pipx uninstall airband-sdr
 ```
 
 Recordings and preferences are not removed automatically:
 
 ```text
 ./airband_recordings/
-~/.config/uhf_milband_yped/
+~/.config/airband/
 ```
 
-## Troubleshooting
+Remove those directories manually only if you also want to delete recordings
+and saved preferences.
+
+## Quick troubleshooting
 
 ### HackRF is not found
 
@@ -130,6 +200,8 @@ for diagnostics.
 ### ANSI colour is unavailable
 
 Airband respects `NO_COLOR` and automatically falls back when output is
-redirected. Select Unicode or ASCII map mode under Options if the terminal does
-not render 256-colour ANSI correctly.
+redirected. Select ASCII mode under Options if the terminal does not render
+Unicode line drawing correctly.
 
+For library loading, permissions, audio, USB drops, recording and terminal
+issues, see the complete [troubleshooting guide](TROUBLESHOOTING.md).

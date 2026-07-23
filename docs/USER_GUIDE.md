@@ -1,5 +1,20 @@
 # User guide
 
+## A complete first session
+
+1. Connect one supported SDR and an aviation-band receive antenna.
+2. Close other SDR software.
+3. Run `airband`.
+4. Accept the receive-only notice with `Y`.
+5. Choose HackRF One or RTL-SDR.
+6. Search for `Sydney`, `YSSY`, or `Sydney tower`.
+7. Enter the number beside the desired channel.
+8. Review the planned 2 MHz receiver window and start listening.
+9. Press `Esc` to stop the receive stream cleanly.
+
+The airport catalogue works offline. Opening an optional LiveATC page requires
+Internet access and is a separate action.
+
 ## Legal acknowledgement
 
 The first interactive screen after the splash requires an exact `Y`.
@@ -16,6 +31,10 @@ Choose:
 ```
 
 The `--device` option skips this prompt.
+
+When several RTL-SDR devices are connected, use `--device-index`. For a
+specific HackRF, use `--serial`. Device selection does not bypass the hardware
+probe.
 
 ## Finding channels
 
@@ -45,6 +64,9 @@ Select several results with commas:
 1, 6, 9
 ```
 
+Only select services you intend to monitor. The planner will explain if the
+frequencies cannot fit in one receiver window.
+
 Press `o` at any prompt after the disclaimer to open Options. The current
 workflow is redrawn when Options closes.
 
@@ -62,6 +84,17 @@ planner:
 Choosing a receiver window does not pretend that the other windows are being
 received.
 
+### Reading the plan
+
+- **Span** is the distance between the lowest and highest selected channel.
+- **Usable bandwidth** is the conservative in-band portion of the 2 MS/s
+  capture after edge allowance.
+- **Utilization** shows how much of that usable span the group occupies.
+- **Required SDRs** is the number of independently connected devices needed to
+  receive every planned window at the same time.
+
+With one SDR, choose the window containing the services most useful to you.
+
 ## Live receiver
 
 The dashboard displays:
@@ -77,6 +110,23 @@ The dashboard displays:
 
 HackRF One does not provide a calibrated RSSI value. Airband therefore reports
 dBFS rather than misleadingly labelling it dBm.
+
+### Keyboard controls
+
+| Key | Result |
+|---|---|
+| `↑` / `↓` | Shift all active channels by one 25 kHz step |
+| `[` / `-` | Lower the squelch multiplier |
+| `]` / `+` | Raise the squelch multiplier |
+| `r` | Arm or disarm automatic recording |
+| `m` | Search for another ERSA channel |
+| `L` | Offer the eligible airport-level LiveATC page |
+| `o` | Open Options |
+| `Esc` | Stop listening |
+| `q` | Quit |
+
+Arrow-key tuning shifts the whole active group. It does not widen the SDR
+window.
 
 ## Adaptive squelch
 
@@ -103,6 +153,12 @@ Files shorter than the configured minimum are removed.
 
 Press `r` to arm or disable recording without restarting.
 
+The default directory is `airband_recordings` under the current working
+directory. Use `--recordings /absolute/path` or the TOML setting
+`recording_directory` when launching from different directories. A WAV file is
+not proof that the captured audio is complete, correctly identified, or
+operationally current.
+
 ## Options
 
 Press `o` from device selection, airport search, channel selection, receiver
@@ -115,7 +171,6 @@ planning, runtime channel search, or the live dashboard.
 - Animations
 - Unicode / ASCII
 - Preview Theme
-- Australia map mode
 
 ### External services
 
@@ -126,8 +181,8 @@ planning, runtime channel search, or the live dashboard.
 Preferences persist under:
 
 ```text
-~/.config/uhf_milband_yped/appearance.toml
-~/.config/uhf_milband_yped/external_services.toml
+~/.config/airband/appearance.toml
+~/.config/airband/external_services.toml
 ```
 
 ## LiveATC
@@ -139,8 +194,33 @@ unverified airport search.
 An airport feed may combine services, omit ERSA frequencies, be delayed, or be
 offline. Airband never labels the external link “Listen to this frequency.”
 
+CLI-only lookup examples:
+
+```sh
+airband liveatc YSSY
+airband airport YSSY --liveatc
+```
+
+These commands inspect airport-level metadata without opening an SDR.
+
 ## Stopping safely
 
 Press `Esc` while listening. Airband stops the receive loop, closes recordings,
 audio and USB resources, restores terminal state and returns control to the
 shell.
+
+Control-C is also handled, but `Esc` is preferred during normal interactive
+use. If the terminal cursor or echo is left in an unusual state after a forced
+process kill, run `reset`.
+
+## Where Airband stores data
+
+| Data | Default location |
+|---|---|
+| Recordings | `./airband_recordings/` |
+| Appearance | `~/.config/airband/appearance.toml` |
+| External-service preferences | `~/.config/airband/external_services.toml` |
+| Frequency and LiveATC catalogues | bundled read-only package data |
+
+See [configuration](CONFIGURATION.md) for every setting and
+[troubleshooting](TROUBLESHOOTING.md) for common failure modes.

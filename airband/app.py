@@ -122,7 +122,6 @@ class AirbandApplication:
             duration=config.boot_duration,
             use_unicode=not config.ascii_only,
             menu_theme=config.menu_theme,
-            map_style=config.splash_map_style,
         )
         self.stop_event = Event()
         self.runtime = Runtime(started_at=time.monotonic())
@@ -384,7 +383,7 @@ def _configure_logging(level: str) -> None:
     logging.basicConfig(
         level=getattr(logging, level),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        filename="UHF_Milband_YPED.log",
+        filename="Airband.log",
     )
 
 
@@ -457,21 +456,8 @@ def _choose_initial_frequency(config: Config) -> None:
         )
         print("\nAustralian channel database                         [o] Appearance")
         print(
-            ConsoleUI.australia_state_map(
-                database,
-                use_unicode=not config.ascii_only,
-                use_color=(
-                    config.colour_enabled
-                    and sys.stdout.isatty()
-                    and "NO_COLOR" not in os.environ
-                ),
-                map_style=config.splash_map_style,
-                terminal_width=shutil.get_terminal_size((80, 24)).columns,
-            )
-        )
-        print(
             "Search by state, city/town, airport, ICAO/IATA, service, or frequency "
-            "(examples: SA, Adelaide, YPED, tower)."
+            "(examples: NSW, Sydney, YSSY, tower)."
         )
 
     draw_frequency_browser()
@@ -765,7 +751,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             duration=config.boot_duration,
             use_unicode=not config.ascii_only,
             menu_theme=config.menu_theme,
-            map_style=config.splash_map_style,
             database_label=(
                 f"ERSA {splash_database.effective} "
                 f"{'·' if not config.ascii_only else '-'} "
@@ -789,7 +774,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return AirbandApplication(config).run()
     except (HackRFError, RTLSDRError, OSError, ValueError) as exc:
         LOG.exception("Receiver failed")
-        print(f"UHF_Milband_YPED: {exc}", file=sys.stderr)
+        print(f"Airband: {exc}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         return 130

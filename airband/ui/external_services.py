@@ -6,7 +6,7 @@ import tomllib
 from pathlib import Path
 
 EXTERNAL_SERVICES_CONFIG = (
-    Path.home() / ".config" / "uhf_milband_yped" / "external_services.toml"
+    Path.home() / ".config" / "airband" / "external_services.toml"
 )
 
 

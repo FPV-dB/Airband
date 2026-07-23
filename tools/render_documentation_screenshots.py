@@ -12,10 +12,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from uhf_milband_yped.frequencies import FrequencyDatabase
-from uhf_milband_yped.ui import ConsoleUI
-from uhf_milband_yped.ui.splash_art import render_decorative_splash
-from uhf_milband_yped.ui.themes import available_themes, get_theme
+from airband.frequencies import FrequencyDatabase
+from airband.ui import ConsoleUI
+from airband.ui.splash_art import render_decorative_splash
+from airband.ui.themes import available_themes, get_theme
 
 ANSI_RE = re.compile(r"\x1b\[([0-9;]*)m")
 FONT_PATH = Path("/System/Library/Fonts/Menlo.ttc")
@@ -130,7 +130,7 @@ def terminal_image(
     bold_font = ImageFont.truetype(str(FONT_PATH), font_size, index=1)
     char_width = max(1, round(font.getlength("M")))
     # Menlo's block glyph spans almost exactly one em. Matching the row height
-    # to the em keeps half-block maps continuous like a real terminal.
+    # to the em keeps terminal glyph spacing faithful to a real terminal.
     line_height = font_size + 1
     lines = text.splitlines() or [""]
     visible_columns = max((len(visible_text(line)) for line in lines), default=1)
@@ -239,7 +239,6 @@ def theme_screenshots() -> None:
         ("4", "Unicode / ASCII Unicode"),
         ("5", "Preview Theme"),
         ("6", "External services"),
-        ("7", "Australia map    ANSI"),
         ("Esc", "Return"),
     )
     for theme in available_themes():
@@ -270,28 +269,6 @@ def theme_screenshots() -> None:
         image.save(OUTPUT / f"theme-{theme.key}.png", optimize=True)
         images.append(image)
     save_contact_sheet(images, OUTPUT / "theme-gallery.png", columns=2)
-
-
-def map_screenshots() -> None:
-    database = FrequencyDatabase()
-    images = []
-    for style in ("ansi", "unicode", "ascii"):
-        text = ConsoleUI.australia_state_map(
-            database,
-            use_unicode=style != "ascii",
-            use_color=style == "ansi",
-            map_style=style,
-            terminal_width=72,
-        )
-        image = terminal_image(
-            text,
-            title=f"Airband — Australia map ({style})",
-            columns=74,
-            font_size=18,
-        )
-        image.save(OUTPUT / f"map-{style}.png", optimize=True)
-        images.append(image)
-    save_contact_sheet(images, OUTPUT / "map-modes.png", columns=1)
 
 
 def splash_screenshot() -> None:
@@ -356,7 +333,6 @@ def receiver_screenshot() -> None:
 def main() -> int:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     theme_screenshots()
-    map_screenshots()
     splash_screenshot()
     receiver_screenshot()
     return 0

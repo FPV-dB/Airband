@@ -71,7 +71,7 @@ class LiveATCDatabase:
     """Load metadata independently from the authoritative ERSA catalogue."""
 
     def __init__(self) -> None:
-        path = files("uhf_milband_yped").joinpath("data/liveatc_airports.json")
+        path = files("airband").joinpath("data/liveatc_airports.json")
         with path.open("r", encoding="utf-8") as handle:
             payload = json.load(handle)
         self.schema_version = int(payload["schema_version"])

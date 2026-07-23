@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from uhf_milband_yped.ui.splash_art import render_decorative_splash
+from airband.ui.splash_art import render_decorative_splash
 
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")

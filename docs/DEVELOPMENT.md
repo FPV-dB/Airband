@@ -3,18 +3,25 @@
 ## Environment
 
 ```sh
-python3.13 -m venv .venv-uhf-milband
-.venv-uhf-milband/bin/pip install -e '.[dev]'
+python3.13 -m venv .venv-airband
+.venv-airband/bin/pip install -e '.[dev]'
 ```
 
 Pillow is a development extra. The installed receiver does not import it.
 
+## Repository layout
+
+The production package is `airband/`. The source-checkout launcher is
+`airband.py`, while the installed console command is declared in
+`pyproject.toml`. Tests live in `Tests/`; deterministic documentation rendering
+tools live in `tools/`.
+
 ## Tests
 
 ```sh
-.venv-uhf-milband/bin/python -m pytest -q Tests
-.venv-uhf-milband/bin/python -m compileall -q \
-  UHF_Milband_YPED.py uhf_milband_yped Tests tools
+.venv-airband/bin/python -m pytest -q Tests
+.venv-airband/bin/python -m compileall -q \
+  airband.py airband Tests tools
 ```
 
 Coverage includes:
@@ -27,36 +34,9 @@ Coverage includes:
 - legal acknowledgement behavior;
 - all eight theme interfaces and saved preferences;
 - LiveATC URL validation and confirmation;
-- ANSI resets, visible widths and static-art selection;
-- mainland/Tasmania component separation;
-- retained state-border colours;
-- deterministic 80-column map snapshot;
+- ANSI resets and visible widths;
+- decorative splash Unicode and ASCII fallbacks;
 - absence of a production Pillow dependency.
-
-## Rebuilding the Australia terminal art
-
-The original source image is intentionally not required or shipped at runtime.
-To regenerate from an authorized local source:
-
-```sh
-python tools/generate_australia_ansi.py /path/to/australia.png \
-  --output uhf_milband_yped/ui/australia_ansi.py \
-  --widths 48 64 80 96 \
-  --preview
-```
-
-The generator:
-
-1. identifies the light background and dark land;
-2. closes thin internal lines to recover the complete land support;
-3. isolates light pixels enclosed by or adjacent to land;
-4. crops mainland and Tasmania together;
-5. resizes land and border masks separately;
-6. preserves borders before final downsampling;
-7. emits Unicode half-block cells with foreground/background ANSI colour;
-8. emits Unicode monochrome and ASCII fallbacks.
-
-The same source and arguments produce byte-identical output.
 
 ## Rebuilding documentation screenshots
 
@@ -76,6 +56,11 @@ This recreates:
 
 The screenshot values are fixtures for documentation, not captured RF.
 
+Always inspect `docs/images/splash-ansi.png`,
+`docs/images/receiver-dashboard.png`, and the theme gallery after regeneration.
+The renderer depends on local font metrics, so a successful command alone is
+not sufficient visual verification.
+
 ## Updating ERSA data
 
 `tools/build_ersa_frequency_database.py` owns the data-build workflow. Treat
@@ -93,10 +78,30 @@ airband --help
 The wheel must contain:
 
 ```text
-uhf_milband_yped/data/australian_ersa_frequencies.json
-uhf_milband_yped/data/liveatc_airports.json
-uhf_milband_yped/ui/australia_ansi.py
+airband/data/australian_ersa_frequencies.json
+airband/data/liveatc_airports.json
+airband/ui/splash_art.py
+airband/ui/themes/
 ```
+
+Check the wheel without installing it:
+
+```sh
+python -m zipfile -l dist/*.whl
+```
+
+## Change workflow
+
+1. Keep receive, DSP, UI and external-service boundaries separate.
+2. Add or update a focused test for behaviour changes.
+3. Run tests and `compileall`.
+4. Regenerate screenshots only when renderer output changes.
+5. Build the wheel and confirm the `airband` entry point.
+6. Review documentation for operational or safety overclaims.
+
+Hardware tests require a connected device and are separate from the deterministic
+unit suite. Never make a passing unit test imply that USB, antenna, RF or audio
+hardware was exercised.
 
 ## Code standards
 

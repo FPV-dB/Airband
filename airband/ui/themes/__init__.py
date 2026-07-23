@@ -25,7 +25,7 @@ THEME_TYPES = (
     CompactTheme,
 )
 THEMES = {theme.key: theme for theme in (theme_type() for theme_type in THEME_TYPES)}
-APPEARANCE_CONFIG = Path.home() / ".config" / "uhf_milband_yped" / "appearance.toml"
+APPEARANCE_CONFIG = Path.home() / ".config" / "airband" / "appearance.toml"
 
 
 def get_theme(key: str) -> MenuTheme:
@@ -50,7 +50,6 @@ def save_appearance(
     animations: bool,
     ascii_only: bool,
     colour_enabled: bool,
-    splash_map_style: str = "ansi",
 ) -> None:
     APPEARANCE_CONFIG.parent.mkdir(parents=True, exist_ok=True)
     APPEARANCE_CONFIG.write_text(
@@ -58,7 +57,6 @@ def save_appearance(
         f'menu_theme = "{menu_theme}"\n'
         f"animations = {str(animations).lower()}\n"
         f"ascii_only = {str(ascii_only).lower()}\n"
-        f"colour_enabled = {str(colour_enabled).lower()}\n"
-        f'splash_map_style = "{splash_map_style}"\n',
+        f"colour_enabled = {str(colour_enabled).lower()}\n",
         encoding="utf-8",
     )

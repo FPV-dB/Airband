@@ -32,6 +32,25 @@ with:
 
 Airband never invokes `hackrf_transfer`, `rtl_*`, SoapySDR, or a transmit API.
 
+## Supported hardware
+
+| Hardware | Receive path | Device selection | Notes |
+|---|---|---|---|
+| HackRF One | Direct `libhackrf` callback | serial number | 2 MS/s, configurable LNA/VGA gain, RF amp off by default |
+| RTL-SDR | Direct `librtlsdr` async callback | device index | 2 MS/s, automatic or manual tuner gain |
+
+![HackRF One radio](docs/images/hackrf-one.jpg)
+
+*HackRF One photograph by
+[fd0](https://github.com/fd0/hackrf-one-pictures), dedicated to the public
+domain. See the
+[official HackRF One product page](https://greatscottgadgets.com/hackrf/one/)
+for current hardware information.*
+
+An aviation-band antenna and a data-capable USB cable are required. Airband
+does not configure antenna-port bias power and does not provide a transmit
+control.
+
 ## Startup
 
 ![Decorative ANSI Airband startup screen](docs/images/splash-ansi.png)
@@ -61,7 +80,7 @@ brew install hackrf rtl-sdr portaudio python@3.13 pipx
 
 Only the driver for hardware you intend to use is required.
 
-### Install from the private GitHub repository
+### Install directly from GitHub
 
 With GitHub SSH access configured:
 
@@ -70,10 +89,16 @@ pipx install 'git+ssh://git@github.com/FPV-dB/Airband.git'
 airband
 ```
 
+For a public HTTPS checkout:
+
+```sh
+pipx install 'git+https://github.com/FPV-dB/Airband.git'
+```
+
 Upgrade later with:
 
 ```sh
-pipx upgrade australian-airband-sdr
+pipx upgrade airband-sdr
 ```
 
 ### Install from a checkout
@@ -81,15 +106,26 @@ pipx upgrade australian-airband-sdr
 ```sh
 git clone git@github.com:FPV-dB/Airband.git
 cd Airband
-python3.13 -m venv .venv-uhf-milband
-.venv-uhf-milband/bin/pip install .
-.venv-uhf-milband/bin/airband
+python3.13 -m venv .venv-airband
+.venv-airband/bin/pip install .
+.venv-airband/bin/airband
 ```
 
-The macOS `Run UHF Milband YPED.command` launcher is portable and can also be
+The macOS `Run Airband.command` launcher is portable and can also be
 double-clicked after installation.
 
 More detail: [Installation guide](docs/INSTALLATION.md).
+
+### Confirm the hardware before first launch
+
+```sh
+hackrf_info       # HackRF One
+rtl_test -t       # RTL-SDR; stop the test after detection
+airband --list-audio-devices
+```
+
+Only run the command for the SDR you own. Close SDR++, GQRX and other receiver
+software first, because one process normally owns the USB device at a time.
 
 ## First run
 
@@ -103,7 +139,7 @@ Useful direct invocations:
 airband --device hackrf --freq 120.5M
 airband --device rtlsdr --freq 121.7M
 airband --channel 120.5M --channel 121.7M
-airband --config UHF_Milband_YPED.toml.example
+airband --config airband.toml.example
 airband --list-audio-devices
 ```
 
@@ -134,7 +170,7 @@ state, shortcuts, data, or workflows.
 
 Open `o` → `Menu Style`, preview a theme, and apply it without restarting.
 Theme, colour, animation and Unicode/ASCII preferences persist under
-`~/.config/uhf_milband_yped/`.
+`~/.config/airband/`.
 
 ## ERSA airport search
 
@@ -216,6 +252,20 @@ Each squelch-open transmission can be saved as a separate 48 kHz mono WAV:
 - recordings shorter than 250 ms removed by default;
 - recording can be disabled globally or toggled with `r`.
 
+The default output is `./airband_recordings/`, relative to the directory from
+which Airband was launched. Set an absolute path with `--recordings` if you
+want a predictable location.
+
+## Known limitations
+
+- Airband monitors AM voice; it is not a general-purpose SDR spectrum suite.
+- One SDR can receive only one planned contiguous window at a time.
+- Signal levels are relative dBFS, not calibrated field strength or dBm.
+- The bundled ERSA snapshot can become stale; verify operational information
+  through official aviation sources.
+- Consumer SDRs, USB buses and audio stacks can drop samples.
+- LiveATC is an optional third-party airport directory, not a channel match.
+
 ## Architecture
 
 ```text
@@ -238,7 +288,7 @@ the receiver planner. See [Architecture](docs/ARCHITECTURE.md).
 
 ## Configuration
 
-Copy `UHF_Milband_YPED.toml.example` and pass it with `--config`. Command-line
+Copy `airband.toml.example` and pass it with `--config`. Command-line
 values override the file; saved appearance and external-service preferences are
 loaded first.
 
@@ -247,17 +297,9 @@ See [Configuration reference](docs/CONFIGURATION.md).
 ## Development
 
 ```sh
-python3.13 -m venv .venv-uhf-milband
-.venv-uhf-milband/bin/pip install -e '.[dev]'
-.venv-uhf-milband/bin/python -m pytest -q Tests
-```
-
-The PNG-to-terminal generator emits deterministic static constants:
-
-```sh
-python tools/generate_australia_ansi.py SOURCE.png \
-  --output uhf_milband_yped/ui/australia_ansi.py \
-  --widths 48 64 80 96 --preview
+python3.13 -m venv .venv-airband
+.venv-airband/bin/pip install -e '.[dev]'
+.venv-airband/bin/python -m pytest -q Tests
 ```
 
 Documentation screenshots are reproducible from real renderer output:
@@ -275,6 +317,7 @@ See [Development guide](docs/DEVELOPMENT.md).
 - [Configuration](docs/CONFIGURATION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Development](docs/DEVELOPMENT.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Legal and safety](docs/LEGAL_AND_SAFETY.md)
 - [Security policy](SECURITY.md)
 

@@ -8,31 +8,31 @@ from pathlib import Path
 
 import numpy as np
 
-from uhf_milband_yped.config import Config, config_from_args
-from uhf_milband_yped.app import (
+from airband.config import Config, config_from_args
+from airband.app import (
     LEGAL_NOTICE,
     _confirm_legal,
     _handle_external_cli,
     _post_disclaimer_input,
 )
-from uhf_milband_yped.dsp import Demodulator
-from uhf_milband_yped.frequencies import FrequencyDatabase
-from uhf_milband_yped.liveatc import (
+from airband.dsp import Demodulator
+from airband.frequencies import FrequencyDatabase
+from airband.liveatc import (
     LiveATCAirport,
     LiveATCDatabase,
     liveatc_airport_url,
     open_liveatc_airport,
     validate_liveatc_url,
 )
-from uhf_milband_yped.recorder import Recorder
-from uhf_milband_yped.planner import HardwareCapabilities, PlannedChannel, ReceiverPlanner
-from uhf_milband_yped.planner.bandwidth import BandwidthCalculator
-from uhf_milband_yped.squelch import Squelch, SquelchState
-from uhf_milband_yped.ui.boot_animation import BootAnimator, BootPhase, StartupStatus
-from uhf_milband_yped.ui import Command, ConsoleUI
-import uhf_milband_yped.ui.themes as theme_registry
-import uhf_milband_yped.ui.external_services as external_service_settings
-from uhf_milband_yped.ui.themes import available_themes
+from airband.recorder import Recorder
+from airband.planner import HardwareCapabilities, PlannedChannel, ReceiverPlanner
+from airband.planner.bandwidth import BandwidthCalculator
+from airband.squelch import Squelch, SquelchState
+from airband.ui.boot_animation import BootAnimator, BootPhase, StartupStatus
+from airband.ui import Command, ConsoleUI
+import airband.ui.themes as theme_registry
+import airband.ui.external_services as external_service_settings
+from airband.ui.themes import available_themes
 
 
 def test_am_demodulator_recovers_tone() -> None:
@@ -162,7 +162,6 @@ def test_appearance_settings_persist(monkeypatch, tmp_path) -> None:
         "animations": False,
         "ascii_only": True,
         "colour_enabled": False,
-        "splash_map_style": "ansi",
     }
 
 
@@ -251,7 +250,7 @@ def test_liveatc_cli_forms_do_not_start_receiver(monkeypatch) -> None:
         lambda: {},
     )
     monkeypatch.setattr(
-        "uhf_milband_yped.app.open_liveatc_airport",
+        "airband.app.open_liveatc_airport",
         lambda record, **_kwargs: opened.append(record.icao) or True,
     )
     assert _handle_external_cli(("liveatc", "YSSY")) == 0
@@ -362,15 +361,12 @@ def test_ersa_database_has_yped_vhf_and_uhf_without_previous_airport_leakage() -
     assert 123_950_000 not in frequencies
 
 
-def test_state_city_and_iata_search_and_map() -> None:
+def test_state_city_and_iata_search() -> None:
     database = FrequencyDatabase()
     assert all(channel.state == "SA" for channel in database.search("SA tower", 99))
     assert all(channel.state == "NSW" for channel in database.search("New South Wales ground", 99))
     assert any(channel.icao == "YPED" for channel in database.search("Adelaide Edinburgh", 99))
     assert any(channel.icao == "YPAD" for channel in database.search("ADL tower", 99))
-    rendered = ConsoleUI.australia_state_map(database, use_unicode=False)
-    assert "SA " in rendered and "NSW " in rendered and "TAS " in rendered
-    assert "####" in rendered
 
 
 def test_squelch_calibrates_hysteresis_and_hang() -> None:

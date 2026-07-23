@@ -3,10 +3,10 @@ requires = ["setuptools>=75", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "australian-airband-sdr"
+name = "airband-sdr"
 version = "1.0.0"
 description = "Receive-only Australian AM airband terminal receiver for HackRF and RTL-SDR"
-readme = "README-UHF_Milband_YPED.md"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=2.0",
@@ -23,10 +23,10 @@ dev = [
 ]
 
 [project.scripts]
-airband = "uhf_milband_yped.app:main"
+airband = "airband.app:main"
 
 [tool.setuptools.packages.find]
-include = ["uhf_milband_yped*"]
+include = ["airband*"]
 
 [tool.setuptools.package-data]
-uhf_milband_yped = ["data/*.json"]
+airband = ["data/*.json"]
