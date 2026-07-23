@@ -295,16 +295,20 @@ def map_screenshots() -> None:
 
 
 def splash_screenshot() -> None:
+    database = FrequencyDatabase()
     text = render_australia_splash(
-        104,
-        title="A I R B A N D   A U S T R A L I A",
-        subtitle="Australian Aviation Radio • ERSA 09 JUL 2026",
+        80,
+        title="AIRBAND AUSTRALIA",
+        subtitle=(
+            f"RECEIVE ONLY  •  ERSA {database.effective}  •  "
+            f"{len(database.channels):,} AM CHANNELS"
+        ),
         palette=Palette.DARK,
     )
     terminal_image(
         text,
-        title="Airband — startup",
-        columns=104,
+        title="Airband",
+        columns=80,
         font_size=18,
     ).save(OUTPUT / "splash-ansi.png", optimize=True)
 
