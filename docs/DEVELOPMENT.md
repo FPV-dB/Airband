@@ -22,7 +22,7 @@ Coverage includes:
 - AM tone recovery and multi-channel frequency offsets;
 - adaptive squelch calibration, hysteresis and hang;
 - recording retention/deletion;
-- ERSA state, city, IATA and YPED data;
+- ERSA state, city, IATA and YSSY data;
 - planner grouping and bandwidth limits;
 - legal acknowledgement behavior;
 - all eight theme interfaces and saved preferences;

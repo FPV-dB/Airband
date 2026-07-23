@@ -31,12 +31,12 @@ The ERSA browser accepts:
 Examples:
 
 ```text
-SA tower
-Adelaide
-Edinburgh
-YPED
-ADL ground
-257.800
+NSW tower
+Sydney
+Sydney/Kingsford Smith
+YSSY
+SYD ground
+120.500
 ```
 
 Select several results with commas:
@@ -144,4 +144,3 @@ offline. Airband never labels the external link “Listen to this frequency.”
 Press `Esc` while listening. Airband stops the receive loop, closes recordings,
 audio and USB resources, restores terminal state and returns control to the
 shell.
-

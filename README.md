@@ -100,9 +100,9 @@ airband
 Useful direct invocations:
 
 ```sh
-airband --device hackrf --freq 118.3M
-airband --device rtlsdr --freq 126.25M
-airband --channel 118.3M --channel 118.7M
+airband --device hackrf --freq 120.5M
+airband --device rtlsdr --freq 121.7M
+airband --channel 120.5M --channel 121.7M
 airband --config UHF_Milband_YPED.toml.example
 airband --list-audio-devices
 ```
@@ -110,7 +110,7 @@ airband --list-audio-devices
 Headless runs require explicit legal acknowledgement:
 
 ```sh
-airband --device hackrf --freq 118.3M --headless --no-audio \
+airband --device hackrf --freq 120.5M --headless --no-audio \
   --duration 10 --accept-legal
 ```
 
@@ -142,13 +142,13 @@ The bundled offline catalogue is authoritative for radio-channel display. Search
 examples:
 
 ```text
-SA
-Adelaide
-Edinburgh
-YPED
-ADL tower
+NSW
+Sydney
+Sydney/Kingsford Smith
+YSSY
+SYD tower
 ground
-257.800
+120.500
 ```
 
 Multiple results can be selected with comma-separated numbers:

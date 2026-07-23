@@ -1,9 +1,9 @@
 [receiver]
 device_type = "hackrf"
 device_index = 0
-frequency_hz = 118300000
+frequency_hz = 120500000
 # For simultaneous reception, use 2-4 channels spanning no more than 1.6 MHz:
-# channel_frequencies_hz = [118300000, 118500000]
+# channel_frequencies_hz = [120500000, 121700000]
 lna_gain_db = 24
 vga_gain_db = 30
 amp_enabled = false
@@ -17,7 +17,6 @@ boot_animation_enabled = true
 boot_style = "avionics"
 boot_duration = 2.5
 ascii_only = false
-splash_map_style = "ansi"
 menu_theme = "instrument"
 colour_enabled = true
 liveatc_enabled = true

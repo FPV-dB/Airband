@@ -323,7 +323,7 @@ def receiver_screenshot() -> None:
                 colour=True,
                 unicode=True,
             ),
-            "Freq:      118.300000 MHz    Mode: AM",
+            "Freq:      120.500000 MHz    Mode: AM",
             "Device:    HackRF One           Rate: 2.000 MS/s",
             "Level:       -56.2 dBFS       Noise:   -78.4 dBFS",
             "Threshold:   -69.1 dBFS       Squelch: OPEN",
@@ -331,7 +331,7 @@ def receiver_screenshot() -> None:
             "▁▁▂▂▃▂▂▁▁▂▃▄▆█▆▄▃▂▁▁▂▂▁▁▁▂▁▁  Live 2 MHz spectrum",
             "SIGNAL DETECTED             Recording: Recording...",
             "Transmission:    8.4 s       Saved: 12",
-            "Channels: Edinburgh Tower 118.300 MHz • AM",
+            "Channels: Sydney Tower 120.500 MHz • AM",
             "",
             theme.draw_status(
                 (

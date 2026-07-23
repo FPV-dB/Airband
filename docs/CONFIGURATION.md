@@ -102,8 +102,8 @@ Prefer the CLI flag `--accept-legal` for explicit headless runs.
 ```text
 --device {hackrf,rtlsdr}
 --device-index N
---freq 118.3M
---channel 118.3M            repeatable
+--freq 120.5M
+--channel 121.7M            repeatable
 --lna-gain DB
 --vga-gain DB
 --rtl-gain DB
