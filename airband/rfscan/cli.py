@@ -7,13 +7,15 @@ import shutil
 import sys
 import time
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Sequence
 
 import numpy as np
 
+from ..access_signals import AccessSignalDetector
+from ..pager import PocsagSignalDecoder
 from ..waterfall.config import WaterfallSettings, argparse_frequency
 from ..waterfall.processing import SpectrumProcessor, crop_spectrum
 from ..waterfall.sources import DemoIQSource, HackRFWaterfallSource, IQSource
@@ -54,6 +56,11 @@ class RFScanSettings:
     output_directory: Path = Path("events")
     demo: bool = False
     duration_seconds: float | None = None
+    access_signals_enabled: bool = False
+    access_profile: str = "auto"
+    pager_decode_enabled: bool = False
+    pager_baud_rate: int | None = None
+    pager_preset: str | None = None
 
     @property
     def waterfall_settings(self) -> WaterfallSettings:
@@ -87,6 +94,12 @@ class RFScanSettings:
             raise ValueError("duration must be positive")
         if self.audio_format not in ("wav", "mp3", "none"):
             raise ValueError("audio format must be wav, mp3, or none")
+        if self.access_profile not in ("auto", "secplus_v1", "marantec_static49"):
+            raise ValueError("unknown access-signal profile")
+        if self.pager_baud_rate not in (None, 512, 1200, 2400):
+            raise ValueError("POCSAG baud rate must be 512, 1200, 2400, or auto")
+        if self.pager_preset not in (None, "au-national"):
+            raise ValueError("unknown pager frequency preset")
 
 
 @dataclass(slots=True)
@@ -118,8 +131,43 @@ def build_rfscan_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--event",
         action="append",
-        choices=("voice", "pocsag", "fsk", "dtmf", "tone", "carrier", "unknown", "burst"),
+        choices=(
+            "voice",
+            "pocsag",
+            "fsk",
+            "dtmf",
+            "tone",
+            "carrier",
+            "unknown",
+            "burst",
+            "access",
+        ),
         default=None,
+    )
+    parser.add_argument(
+        "--access-signals",
+        action="store_true",
+        help="enable receive-only OOK access-signal decoding",
+    )
+    parser.add_argument(
+        "--access-profile",
+        choices=("auto", "secplus_v1", "marantec_static49"),
+        help="enable and restrict receive-only access-signal decoding",
+    )
+    parser.add_argument(
+        "--pager-decode",
+        action="store_true",
+        help="enable receive-only POCSAG message decoding",
+    )
+    parser.add_argument(
+        "--pager-baud",
+        choices=("auto", "512", "1200", "2400"),
+        help="enable POCSAG decoding at one baud rate or auto-detect",
+    )
+    parser.add_argument(
+        "--pager-preset",
+        choices=("au-national",),
+        help="scan the ACMA nationwide exterior paging channels",
     )
     parser.add_argument("--exclude-continuous-carrier", action="store_true")
     parser.add_argument("--record", action=argparse.BooleanOptionalAction, default=True)
@@ -136,8 +184,8 @@ def settings_from_args(arguments: Sequence[str]) -> tuple[RFScanSettings, bool]:
     parser = build_rfscan_parser()
     args = parser.parse_args(arguments)
     settings = RFScanSettings(
-        start_hz=args.start,
-        end_hz=args.end,
+        start_hz=148_000_000 if args.pager_preset == "au-national" else args.start,
+        end_hz=148_700_000 if args.pager_preset == "au-national" else args.end,
         sample_rate=args.sample_rate,
         fft_size=args.fft_size,
         refresh_rate=args.refresh_rate,
@@ -156,6 +204,19 @@ def settings_from_args(arguments: Sequence[str]) -> tuple[RFScanSettings, bool]:
         output_directory=args.output,
         demo=args.demo,
         duration_seconds=args.duration,
+        access_signals_enabled=args.access_signals or args.access_profile is not None,
+        access_profile=args.access_profile or "auto",
+        pager_decode_enabled=(
+            args.pager_decode
+            or args.pager_baud is not None
+            or args.pager_preset is not None
+        ),
+        pager_baud_rate=(
+            None
+            if args.pager_baud in (None, "auto")
+            else int(args.pager_baud)
+        ),
+        pager_preset=args.pager_preset,
     )
     try:
         settings.validate()
@@ -179,6 +240,10 @@ def _event_matches(label: str, filters: tuple[str, ...]) -> bool:
         "carrier": "carrier" in label,
         "unknown": "unknown" in label,
         "burst": "burst" in label,
+        "access": label in (
+            "security_plus_v1_candidate",
+            "marantec_static49_candidate",
+        ),
     }
     return any(families.get(name, False) for name in filters)
 
@@ -194,9 +259,30 @@ class RFScannerApplication:
             averaging=0.35,
         )
         self.detector = WidebandEnergyDetector(settings.min_snr_db)
-        self.tracker = EventTracker(release_frames=settings.release_frames)
+        self.tracker = EventTracker(
+            release_frames=settings.release_frames,
+            max_iq_blocks=48
+            if settings.pager_decode_enabled
+            else 24
+            if settings.access_signals_enabled
+            else 12,
+        )
         self.extractor = FeatureExtractor()
         self.classifiers = ClassifierRegistry()
+        self.access_detector = (
+            AccessSignalDetector.for_profile(settings.access_profile)
+            if settings.access_signals_enabled
+            else None
+        )
+        self.pager_decoder = (
+            PocsagSignalDecoder(
+                (settings.pager_baud_rate,)
+                if settings.pager_baud_rate is not None
+                else (512, 1200, 2400)
+            )
+            if settings.pager_decode_enabled
+            else None
+        )
         self.archive = (
             EventArchive(
                 settings.output_directory,
@@ -220,7 +306,57 @@ class RFScannerApplication:
         ):
             return
         features = self.extractor.extract(event)
-        classification = self.classifiers.classify(features)
+        access = self.access_detector.analyse(event) if self.access_detector else None
+        pager = self.pager_decoder.analyse(event) if self.pager_decoder else None
+        if access is not None:
+            attributes = {
+                "protocol": access.protocol,
+                "frame_hex": access.frame_hex,
+                "frame_format": access.frame_format,
+                "symbol_count": access.symbol_count,
+                "frames_observed": access.frames_observed,
+                "frames_agreeing": access.frames_agreeing,
+                "timing_unit_us": round(access.timing_unit_us, 3),
+                "timing_residual_percent": round(
+                    access.timing_residual_percent,
+                    3,
+                ),
+                "integrity": access.integrity,
+                "pulse_count": access.pulse_count,
+                **access.attributes,
+            }
+            classification = SignalClassification(
+                label=access.label,
+                confidence=access.confidence,
+                centre_frequency_hz=features.centre_frequency_hz,
+                bandwidth_hz=features.bandwidth_hz,
+                duration_seconds=features.duration_seconds,
+                attributes=attributes,
+            )
+        elif pager is not None:
+            confidence = min(
+                0.99,
+                0.82
+                + min(0.10, pager.sync_words * 0.03)
+                - min(0.12, pager.corrected_bits * 0.01),
+            )
+            classification = SignalClassification(
+                label="pocsag_decoded",
+                confidence=confidence,
+                centre_frequency_hz=features.centre_frequency_hz,
+                bandwidth_hz=features.bandwidth_hz,
+                duration_seconds=features.duration_seconds,
+                attributes={
+                    "protocol": "POCSAG",
+                    "baud_rate": pager.baud_rate,
+                    "inverted": pager.inverted,
+                    "sync_words": pager.sync_words,
+                    "corrected_bits": pager.corrected_bits,
+                    "messages": [asdict(message) for message in pager.messages],
+                },
+            )
+        else:
+            classification = self.classifiers.classify(features)
         if (
             self.settings.exclude_continuous_carrier
             and classification.label == "continuous_carrier"
@@ -246,14 +382,32 @@ class RFScannerApplication:
         )
         self.results.appendleft(result)
         if not sys.stdout.isatty():
-            channel_label = f" {channel.label}" if channel else ""
+            detail = self._result_detail(result)
             print(
                 f"{features.centre_frequency_hz / 1e6:12.6f} MHz "
                 f"{classification.label:<20} {classification.confidence:5.0%} "
                 f"{features.duration_seconds:6.2f}s {features.snr_db:6.1f} dB"
-                f"{channel_label}",
+                f" {detail}" if detail != "—" else "",
                 flush=True,
             )
+
+    @staticmethod
+    def _result_detail(result: EventResult) -> str:
+        messages = result.classification.attributes.get("messages")
+        if isinstance(messages, list) and messages:
+            message = messages[0]
+            if isinstance(message, dict):
+                content = (
+                    message.get("alpha")
+                    or message.get("numeric")
+                    or message.get("raw_message_hex")
+                    or ""
+                )
+                return f"{message.get('capcode', '?')}: {content}"
+        frame = result.classification.attributes.get("frame_hex")
+        if isinstance(frame, str) and frame:
+            return frame
+        return result.channel.label if result.channel else "—"
 
     def _render(self, terminal: TerminalSession) -> None:
         width = max(78, min(120, shutil.get_terminal_size((100, 30)).columns))
@@ -282,25 +436,31 @@ class RFScannerApplication:
                 f"Minimum SNR: {self.settings.min_snr_db:.1f} dB   "
                 f"{'PAUSED' if self.paused else 'SCANNING'}"
             ),
+            (
+                f"Access decoder: "
+                f"{self.settings.access_profile if self.access_detector else 'disabled'}   "
+                f"Pager decoder: "
+                f"{self.settings.pager_baud_rate or 'auto' if self.pager_decoder else 'disabled'}"
+            ),
             rule,
-            "TIME       FREQUENCY     TYPE                  CONF    DUR      SNR   KNOWN CHANNEL",
+            "TIME       FREQUENCY     TYPE                  CONF    DUR      SNR   DETAILS / CHANNEL",
         ]
         for result in self.results:
-            channel = result.channel.label[:24] if result.channel else "—"
+            detail = self._result_detail(result)[:24]
             lines.append(
                 f"{result.observed_at:%H:%M:%S}   "
                 f"{result.features.centre_frequency_hz / 1e6:10.6f}    "
                 f"{result.classification.label[:20]:<20} "
                 f"{result.classification.confidence:5.0%}  "
                 f"{result.features.duration_seconds:6.2f}s "
-                f"{result.features.snr_db:6.1f}  {channel}"
+                f"{result.features.snr_db:6.1f}  {detail}"
             )
         while len(lines) < 27:
             lines.append("")
         lines.extend(
             (
                 rule,
-                "[P] pause   [Q/Esc] quit   No decoded messages are published or forwarded",
+                "[P] pause   [Q/Esc] quit   Receive-only: no transmission or replay",
                 "\x1b[J",
             )
         )

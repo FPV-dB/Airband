@@ -92,7 +92,10 @@ class EventArchive:
         event: RFEvent,
         classification: SignalClassification,
     ) -> str | None:
-        if self.audio_format == "none":
+        if self.audio_format == "none" or classification.label in (
+            "security_plus_v1_candidate",
+            "marantec_static49_candidate",
+        ):
             return None
         mode = (
             "fm"
@@ -175,8 +178,8 @@ class EventArchive:
                 "waterfall": "waterfall.txt" if event.spectrum_snapshots else None,
             },
             "privacy": (
-                "Classification archive only. No decoded private message content "
-                "is published or forwarded."
+                "Local receive-only archive. Decoded frame data may be present in "
+                "classification attributes; nothing is published or forwarded."
             ),
         }
         (directory / "event.json").write_text(
