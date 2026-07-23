@@ -71,7 +71,6 @@ This recreates:
 
 - eight individual theme screenshots;
 - the theme contact sheet;
-- ANSI, Unicode and ASCII map screenshots;
 - startup splash;
 - representative receiver dashboard.
 
@@ -109,4 +108,3 @@ uhf_milband_yped/ui/australia_ansi.py
 - no duplicated business logic between themes;
 - no claim of calibrated dBm without calibration;
 - no claimed LiveATC frequency match without independent evidence.
-

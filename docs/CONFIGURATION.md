@@ -68,7 +68,6 @@ default.
 | `boot_style` | `avionics` | `avionics`, `spectrum`, `waterfall`, `minimal` |
 | `boot_duration` | `2.5` | seconds |
 | `ascii_only` | `false` | boolean |
-| `splash_map_style` | `ansi` | `ansi`, `unicode`, `ascii`, `none` |
 | `menu_theme` | `instrument` | see below |
 | `colour_enabled` | `true` | boolean |
 
@@ -118,7 +117,6 @@ Prefer the CLI flag `--accept-legal` for explicit headless runs.
 --boot-animation / --no-boot-animation
 --boot-style STYLE
 --boot-duration SECONDS
---splash-map-style STYLE
 --ascii-only
 --menu-theme THEME
 --colour / --no-colour
@@ -127,4 +125,3 @@ Prefer the CLI flag `--accept-legal` for explicit headless runs.
 --accept-legal
 --list-audio-devices
 ```
-

@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from uhf_milband_yped.frequencies import FrequencyDatabase
 from uhf_milband_yped.ui import ConsoleUI
-from uhf_milband_yped.ui.australia_ansi import Palette, render_australia_splash
+from uhf_milband_yped.ui.splash_art import render_decorative_splash
 from uhf_milband_yped.ui.themes import available_themes, get_theme
 
 ANSI_RE = re.compile(r"\x1b\[([0-9;]*)m")
@@ -296,14 +296,13 @@ def map_screenshots() -> None:
 
 def splash_screenshot() -> None:
     database = FrequencyDatabase()
-    text = render_australia_splash(
+    text = render_decorative_splash(
         80,
-        title="AIRBAND AUSTRALIA",
+        title="A I R B A N D",
         subtitle=(
-            f"RECEIVE ONLY  •  ERSA {database.effective}  •  "
+            f"ERSA {database.effective}  •  "
             f"{len(database.channels):,} AM CHANNELS"
         ),
-        palette=Palette.DARK,
     )
     terminal_image(
         text,

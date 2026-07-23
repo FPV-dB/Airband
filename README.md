@@ -26,15 +26,15 @@ with:
 - an offline Australian ERSA catalogue with 1,272 VHF/UHF AM channel records;
 - state, city/town, aerodrome, ICAO/IATA, service and frequency search;
 - simultaneous in-band channel demodulation and a receiver-window planner;
-- eight interchangeable terminal themes and four Australia-map modes;
+- eight interchangeable terminal themes;
 - optional, conservative airport-level LiveATC links;
-- a bitmap-derived ANSI Australia splash with state borders and Tasmania.
+- a terminal-native decorative ANSI startup splash.
 
 Airband never invokes `hackrf_transfer`, `rtl_*`, SoapySDR, or a transmit API.
 
 ## Startup
 
-![Bitmap-derived ANSI Australia startup screen](docs/images/splash-ansi.png)
+![Decorative ANSI Airband startup screen](docs/images/splash-ansi.png)
 
 The startup sequence is deliberately explicit:
 
@@ -133,26 +133,8 @@ state, shortcuts, data, or workflows.
 | [Compact](docs/images/theme-compact.png) | Dense layout for narrow terminals |
 
 Open `o` → `Menu Style`, preview a theme, and apply it without restarting.
-Theme, colour, animation, Unicode/ASCII and map preferences persist under
+Theme, colour, animation and Unicode/ASCII preferences persist under
 `~/.config/uhf_milband_yped/`.
-
-## Australia map modes
-
-The coastline and state borders are generated mechanically from a supplied
-bitmap. Pillow is used only by the development generator; production ships
-static terminal rows and does not need the source image.
-
-![ANSI, Unicode and ASCII Australia map modes](docs/images/map-modes.png)
-
-Options cycles through:
-
-- `ANSI`: dark cyan land, cyan coastline and white state borders;
-- `UNICODE`: terminal-background-safe half-block monochrome;
-- `ASCII`: narrow-terminal fallback;
-- `NONE`: disable the map.
-
-The renderer selects pre-generated 48, 64, 80 or 96-column art without
-stretching a lower-resolution asset at runtime.
 
 ## ERSA airport search
 

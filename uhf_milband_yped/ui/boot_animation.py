@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TextIO
 
-from .australia_ansi import Palette, centre_ansi_line, get_australia_art
+from .splash_art import render_decorative_splash
 from .themes import get_theme
 
 class BootPhase(str, Enum):
@@ -206,54 +206,22 @@ class BootAnimator:
             self._frame(content)
             self._sleep_until(deadline, frame_duration)
 
-    def _australia_splash(self, deadline: float, duration: float) -> None:
-        """Render bitmap-derived Australia art without runtime image processing."""
-        if self.map_style == "none":
-            art: tuple[str, ...] = ()
-        else:
-            art = tuple(
-                get_australia_art(
-                    self.width,
-                    palette=Palette.DARK,
-                    unicode_supported=(
-                        self.use_unicode and self.map_style != "ascii"
-                    ),
-                    color_supported=(
-                        self.color and self.map_style == "ansi"
-                    ),
-                )
-            )
-            # Keep the complete map, title, and database line on short
-            # terminals by selecting a smaller pre-generated variant.
-            if len(art) > self.height - 4:
-                art = tuple(
-                    get_australia_art(
-                        56,
-                        palette=Palette.DARK,
-                        unicode_supported=(
-                            self.use_unicode and self.map_style != "ascii"
-                        ),
-                        color_supported=(
-                            self.color and self.map_style == "ansi"
-                        ),
-                    )
-                )
-            if len(art) > self.height - 4:
-                art = ()
+    def _decorative_splash(self, deadline: float, duration: float) -> None:
+        """Render the terminal-native Airband title card."""
         label = self.database_label.replace("·", "-" if not self.use_unicode else "·")
         frames = max(1, min(10, round(duration / 0.08)))
         frame_duration = duration / frames
-        for frame in range(frames):
+        for _frame in range(frames):
             if time.monotonic() >= deadline:
                 break
-            title_code = "36;1" if frame % 2 == 0 else "36"
-            rendered = [
-                self._paint("AIRBAND AUSTRALIA".center(self.width), title_code),
-                "",
-            ]
-            rendered.extend(centre_ansi_line(line, self.width) for line in art)
-            rendered.extend(("", self._paint(label.center(self.width), "37;2")))
-            self._frame("\n".join(rendered))
+            self._frame(
+                render_decorative_splash(
+                    self.width,
+                    subtitle=label,
+                    unicode_supported=self.use_unicode,
+                    color_supported=self.color,
+                )
+            )
             self._sleep_until(deadline, frame_duration)
 
     def _spectrum_line(self, frame: int) -> str:
@@ -318,7 +286,7 @@ class BootAnimator:
         # that its prompt/launch command cannot appear inside the splash.
         self._write(f"{self.CSI}?1049h{self.CSI}2J{self.CSI}H{self.CSI}?25l")
         try:
-            self._australia_splash(deadline, duration)
+            self._decorative_splash(deadline, duration)
         finally:
             self._write(f"{self.CSI}?25h{self.CSI}?1049l")
 

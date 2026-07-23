@@ -134,7 +134,6 @@ class ConsoleUI:
                             ("4", f"Unicode / ASCII {'ASCII' if self.config.ascii_only else 'Unicode'}"),
                             ("5", "Preview Theme"),
                             ("6", "External services"),
-                            ("7", f"Australia map    {self.config.splash_map_style.upper()}"),
                             ("Esc", "Return"),
                         ),
                         colour=self.colour_enabled,
@@ -174,10 +173,6 @@ class ConsoleUI:
                     input("\nPress Enter to return...")
                 elif choice == "6":
                     self._external_services_options()
-                elif choice == "7":
-                    styles = ("ansi", "unicode", "ascii", "none")
-                    current = styles.index(self.config.splash_map_style)
-                    self.config.splash_map_style = styles[(current + 1) % len(styles)]
                 save_appearance(
                     self.config.menu_theme,
                     self.config.boot_animation_enabled,

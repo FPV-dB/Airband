@@ -454,10 +454,9 @@ def test_standalone_splash_restores_cursor_without_hardware_status(monkeypatch) 
     animator = BootAnimator(duration=0.01, stream=output)
     animator.run_splash()
     rendered = output.getvalue()
-    assert "AIRBAND" in rendered
-    assert "AUSTRALIA" in rendered
-    assert "38;5;24" in rendered
-    assert "█" in rendered or "▀" in rendered or "▄" in rendered
+    assert "A I R B A N D" in rendered
+    assert "RX ONLY" in rendered
+    assert "✦" in rendered
     assert "ERSA 09 JUL 2026" in rendered
     assert "\x1b[?1049h" in rendered
     assert "\x1b[?25h" in rendered
