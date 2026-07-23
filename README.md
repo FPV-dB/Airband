@@ -29,6 +29,7 @@ with:
 - eight interchangeable terminal themes;
 - optional, conservative airport-level LiveATC links;
 - an interactive HackRF wideband FFT waterfall with synthetic demo mode;
+- a wideband RF event scanner with channel-plan import and WAV/MP3 recording;
 - a terminal-native decorative ANSI startup splash.
 
 Airband never invokes `hackrf_transfer`, `rtl_*`, SoapySDR, or a transmit API.
@@ -68,6 +69,30 @@ captured spectrum.
 
 Full controls, analysis details and RF troubleshooting:
 [Waterfall guide](docs/WATERFALL.md).
+
+## RF event scanner
+
+Airband 1.2 adds a self-contained wideband signal-event scanner:
+
+```sh
+airband rfscan --demo --start 144M --end 150M --no-record
+
+airband rfscan \
+  --start 118M --end 125M --sample-rate 8M \
+  --channels examples/rfscan-channels.csv \
+  --audio-format wav
+```
+
+It detects and tracks simultaneous wideband activity, extracts modulation and
+signal features, and conservatively classifies voice-like AM/NFM, two-level
+FSK, POCSAG candidates, tones, DTMF, carriers, and unknown events. Known
+frequency plans can be imported from JSON or CSV. Completed events can archive
+metadata, spectrum CSV, a waterfall slice, bounded raw IQ, and demodulated WAV
+or MP3 audio. MP3 encoding uses FFmpeg.
+
+Classification and decoding are deliberately separate: Airband does not claim
+that a protocol message was decoded merely because its RF features look
+similar. See the [RF Event Scanner guide](docs/RF_EVENT_SCANNER.md).
 
 ## Supported hardware
 
@@ -357,6 +382,7 @@ See [Development guide](docs/DEVELOPMENT.md).
 - [User guide](docs/USER_GUIDE.md)
 - [Configuration](docs/CONFIGURATION.md)
 - [Wideband waterfall](docs/WATERFALL.md)
+- [RF event scanner](docs/RF_EVENT_SCANNER.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Development](docs/DEVELOPMENT.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)

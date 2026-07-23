@@ -150,7 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             "Airport-level LiveATC commands: airband liveatc YSSY; "
             "airband airport YSSY --liveatc. Wideband analysis: "
-            "airband waterfall --demo"
+            "airband waterfall --demo. Signal events: airband rfscan --demo"
         ),
     )
     parser.add_argument("frequency", nargs="?", type=_frequency, help="frequency in Hz or e.g. 118.3M")

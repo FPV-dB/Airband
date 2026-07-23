@@ -1,0 +1,4 @@
+frequency_hz,label,mode,description,tolerance_hz
+118550000,Sydney ATIS,AM,Sydney Kingsford Smith automatic terminal information service,12500
+120500000,Sydney Tower 1,AM,Sydney Kingsford Smith tower,12500
+124700000,Sydney Tower 2,AM,Sydney Kingsford Smith tower,12500

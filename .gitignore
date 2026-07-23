@@ -6,7 +6,9 @@ __pycache__/
 build/
 dist/
 airband_recordings/
+events/
 *.wav
+*.mp3
+*.cu8
 *.log
 .DS_Store
-
