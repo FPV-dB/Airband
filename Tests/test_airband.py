@@ -5,6 +5,7 @@ import time
 import wave
 from io import StringIO
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 
 import numpy as np
@@ -125,6 +126,21 @@ def test_escape_stops_listening_without_breaking_arrow_keys() -> None:
     assert ConsoleUI.command_for_key("\x1b[B") is Command.FREQUENCY_DOWN
     assert ConsoleUI.command_for_key("o") is Command.OPTIONS
     assert ConsoleUI.command_for_key("L") is Command.LIVEATC
+    assert ConsoleUI.command_for_key("w") is Command.WATERFALL
+    assert ConsoleUI.command_for_key("W") is Command.WATERFALL
+
+
+def test_waterfall_shortcut_stops_receiver_for_clean_handoff() -> None:
+    app = object.__new__(AirbandApplication)
+    app.config = Config(device_type="hackrf")
+    app.ui = SimpleNamespace(read_commands=lambda: [Command.WATERFALL])
+    app.stop_event = Event()
+    app.waterfall_requested = False
+
+    app._handle_commands()
+
+    assert app.waterfall_requested
+    assert app.stop_event.is_set()
 
 
 def test_all_menu_themes_share_rendering_interface() -> None:

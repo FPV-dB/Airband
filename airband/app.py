@@ -124,6 +124,7 @@ class AirbandApplication:
             menu_theme=config.menu_theme,
         )
         self.stop_event = Event()
+        self.waterfall_requested = False
         self.runtime = Runtime(started_at=time.monotonic())
         self.frequency_database = FrequencyDatabase()
         self.status = UIStatus(
@@ -219,6 +220,13 @@ class AirbandApplication:
                 self._apply_squelch_config()
             elif command is Command.LIVEATC:
                 self.ui.open_liveatc(self.config.liveatc_icao)
+            elif command is Command.WATERFALL:
+                if self.config.device_type == "hackrf":
+                    LOG.info("Switching from receiver to wideband waterfall")
+                    self.waterfall_requested = True
+                    self.stop_event.set()
+                else:
+                    LOG.warning("Waterfall requested with unsupported SDR device")
             elif command is Command.NEXT_MEMORY:
                 channel = self.ui.select_channel(self.frequency_database)
                 if channel is not None:
@@ -783,7 +791,29 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("Receiver plan cancelled.")
             return 0
         _configure_logging(config.log_level)
-        return AirbandApplication(config).run()
+        application = AirbandApplication(config)
+        result = application.run()
+        if not application.waterfall_requested:
+            return result
+
+        from .waterfall.cli import run_waterfall_cli
+
+        waterfall_arguments = [
+            "--waterfall-start",
+            "118M",
+            "--waterfall-end",
+            "137M",
+            "--sample-rate",
+            "20M",
+            "--lna-gain",
+            str(config.lna_gain_db),
+            "--vga-gain",
+            str(config.vga_gain_db),
+            "--accept-legal",
+        ]
+        if config.serial:
+            waterfall_arguments.extend(("--serial", config.serial))
+        return run_waterfall_cli(waterfall_arguments)
     except (HackRFError, RTLSDRError, OSError, ValueError) as exc:
         LOG.exception("Receiver failed")
         print(f"Airband: {exc}", file=sys.stderr)
