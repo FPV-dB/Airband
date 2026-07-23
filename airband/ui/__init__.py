@@ -30,6 +30,7 @@ class Command(str, Enum):
     SQUELCH_DOWN = "squelch_down"
     TOGGLE_RECORDING = "toggle_recording"
     NEXT_MEMORY = "next_memory"
+    WATERFALL = "waterfall"
     LIVEATC = "liveatc"
     STOP_LISTENING = "stop_listening"
     OPTIONS = "options"
@@ -104,6 +105,8 @@ class ConsoleUI:
             "-": Command.SQUELCH_DOWN,
             "r": Command.TOGGLE_RECORDING,
             "m": Command.NEXT_MEMORY,
+            "w": Command.WATERFALL,
+            "W": Command.WATERFALL,
             "l": Command.LIVEATC,
             "L": Command.LIVEATC,
             "o": Command.OPTIONS,
@@ -640,6 +643,12 @@ class ConsoleUI:
             f" CPU: {status.cpu_percent:4.1f}%\n"
             f"Squelch multiplier: {status.squelch_multiplier:.2f}x\n"
             f"{channels_line}"
+            + "\n"
+            + self.theme.style(
+                "[W] WATERFALL  Wideband 118–137 MHz spectrum and activity view",
+                "accent",
+                self.colour_enabled,
+            )
             + "\n"
             + self.theme.draw_status(
                 (
